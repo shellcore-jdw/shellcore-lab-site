@@ -10,7 +10,7 @@
     <nav class="top-nav" aria-label="Sections">
       <ul>
       {{- range site.Menus.main }}
-        <li><a href="{{ .URL }}"{{ if eq .Params.group $group }} aria-current="{{ if eq .Page $page }}page{{ else }}true{{ end }}"{{ end }}>{{ .Name }}</a></li>
+        <li><a href="{{ .URL }}"{{ if and (eq .Params.group $group) (not $page.IsHome) }} aria-current="{{ if eq .Page $page }}page{{ else }}true{{ end }}"{{ end }}>{{ .Name }}</a></li>
       {{- end }}
       </ul>
     </nav>

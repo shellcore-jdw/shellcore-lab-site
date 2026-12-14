@@ -56,7 +56,11 @@ if (sidebar && navToggle) {
   applyMq();
   // keep the current page visible in a long sidebar
   const cur = sidebar.querySelector('[aria-current="page"]');
-  if (cur && !mq.matches) cur.scrollIntoView({ block: 'center' });
+  if (cur && !mq.matches) {
+    // scroll only the sidebar, never the page
+    const top = cur.offsetTop - sidebar.clientHeight / 2 + cur.offsetHeight / 2;
+    if (cur.offsetTop + cur.offsetHeight > sidebar.clientHeight) sidebar.scrollTop = Math.max(0, top);
+  }
 }
 
 /* ---------- "On this page": highlight the section being read ---------- */
@@ -77,7 +81,7 @@ if (tocLinks.length && 'IntersectionObserver' in window) {
       const a = byId.get(best.id); a.setAttribute('aria-current', 'location');
       active = best;
       const rail = a.closest('.toc-sticky');
-      if (rail) { const r = a.getBoundingClientRect(), rr = rail.getBoundingClientRect(); if (r.top < rr.top || r.bottom > rr.bottom) a.scrollIntoView({ block: 'nearest' }); }
+      if (rail) { const r = a.getBoundingClientRect(), rr = rail.getBoundingClientRect(); if (r.top < rr.top || r.bottom > rr.bottom) rail.scrollTop += r.top - rr.top - rr.height / 3; }
     }
   };
   const io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)); pick(); },
@@ -159,7 +163,8 @@ if (dlg) {
   const close = () => dlg.open && dlg.close();
   input.addEventListener('input', () => (index ? render() : load().then(render)));
   input.addEventListener('keydown', e => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
     else if (e.key === 'Enter') { const a = $$('.sr', out)[sel]; if (a) { e.preventDefault(); close(); location.href = a.href; } }
   });

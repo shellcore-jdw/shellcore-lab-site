@@ -13,10 +13,10 @@
       <a class="btn btn-ghost" href="{{ "/lessons/" | relURL }}">What went wrong {{ partial "icon.html" "arrow-right" }}</a>
     </div>
     <dl class="stats">
-      <div><dt>Runbook</dt><dd>{{ len $runbook.pages }} pages</dd><span>{{ lang.FormatNumberCustom 0 (math.Round (div $words 1000.0)) }}k words, every command</span></div>
-      <div><dt>Audit findings</dt><dd>14</dd><span>from the first full audit</span></div>
-      <div><dt>Fixed</dt><dd>10</dd><span>2 partly, 1 unverifiable read-only</span></div>
-      <div><dt>Regressions caught</dt><dd>2</dd><span>by the nightly audit itself</span></div>
+      <div><dt>Runbook pages</dt><dd>{{ len $runbook.pages }}</dd><span>{{ lang.FormatNumberCustom 0 (math.Round (div $words 1000.0)) }}k words, every command</span></div>
+      <div><dt>Findings</dt><dd>14</dd><span>from the first full audit</span></div>
+      <div><dt>Fixed</dt><dd>10</dd><span>2 partly, 1 can't be verified read-only</span></div>
+      <div><dt>Regressions</dt><dd>2</dd><span>caused by fixes, caught by the audit</span></div>
     </dl>
   </div>
   <figure class="hero-figure">

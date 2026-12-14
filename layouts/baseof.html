@@ -8,7 +8,7 @@
   <a class="skip" href="#main">Skip to content</a>
   {{ partial "header.html" . }}
   <div class="shell{{ if .IsHome }} shell-home{{ end }}">
-    {{ if not .IsHome }}{{ partial "sidebar.html" . }}{{ end }}
+    {{ partial "sidebar.html" . }}
     <main id="main" tabindex="-1">
       {{ block "main" . }}{{ end }}
     </main>

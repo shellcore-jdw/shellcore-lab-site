@@ -7,9 +7,9 @@
       "t" (cond .IsHome "Home" .Title)
       "u" .RelPermalink
       "g" $g
-      "d" (.Description | default "")
+      "d" (.Description | default "" | htmlUnescape)
       "h" $heads
-      "c" (.Plain | replaceRE `\s+` " ")
+      "c" (.Plain | htmlUnescape | replaceRE `\s+` " ")
   ) }}
 {{- end }}
 {{- $items | jsonify }}

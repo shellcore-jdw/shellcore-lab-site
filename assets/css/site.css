@@ -84,6 +84,7 @@ button { font: inherit; color: inherit; }
 /* ---------- shell: sidebar + main ---------- */
 .shell { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); max-width: 100rem; margin: 0 auto; }
 .shell-home { display: block; max-width: 76rem; padding: 0 1.25rem; }
+@media (min-width: 1024px) { .shell-home > .sidebar, .shell-home > .scrim { display: none; } }
 .sidebar { position: sticky; top: var(--header-h); align-self: start; height: calc(100vh - var(--header-h)); overflow-y: auto; overscroll-behavior: contain; border-right: 1px solid var(--line); padding: 1.1rem .75rem 2rem 1rem; font-size: .92rem; scrollbar-width: thin; }
 .sidebar-head { display: none; }
 .nav-group { margin-bottom: .6rem; }
@@ -138,6 +139,7 @@ button { font: inherit; color: inherit; }
 .prose h2 { font-size: 1.5rem; margin: 2.8rem 0 .9rem; padding-top: 1.3rem; border-top: 1px solid var(--line); }
 .prose h3 { font-size: 1.18rem; margin: 2rem 0 .6rem; }
 .prose h4 { font-size: 1.02rem; margin: 1.5rem 0 .5rem; }
+.anchor::before { content: "#"; }
 .anchor { margin-left: .45rem; color: var(--line-strong); text-decoration: none; font-weight: 400; opacity: 0; transition: opacity .12s; }
 h2:hover .anchor, h3:hover .anchor, h4:hover .anchor, .anchor:focus { opacity: 1; }
 .anchor:hover { color: var(--accent); }
@@ -334,3 +336,6 @@ dialog.search::backdrop { background: rgb(8 12 18 / .45); backdrop-filter: blur(
   figure.code pre { white-space: pre-wrap; }
   .prose h2, .prose h3 { break-after: avoid; }
 }
+
+/* chroma marks tokens it can't lex as errors; in docs that's noise, not a problem */
+.chroma .err { color: inherit !important; background: none !important; }
