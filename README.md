@@ -26,6 +26,18 @@ After cloning, run `git config core.hooksPath .githooks` once so the pre-push ho
 - `content/`: the pages. Front matter `sources:` (a list of `title`, `url`, `note`) renders a
   "Sources" section.
 
+## Local preview (the normal way to review)
+
+Claude runs `hugo server --bind 127.0.0.1 --port 1313` on audit01, with live reload. To view it from
+corsair, open a tunnel and browse to http://localhost:1313:
+
+```sh
+ssh -N -L 1313:127.0.0.1:1313 shellcore@<audit01 address>
+```
+
+Edits show up in the browser within a second. Cloudflare previews are only for the final check
+before a pull request is merged.
+
 ## Branches and publishing
 
 - `main` is production. It is branch-protected, so changes reach it only through a pull request
