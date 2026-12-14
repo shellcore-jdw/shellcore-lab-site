@@ -6,7 +6,7 @@
       {{ with .Description }}<p class="lede">{{ . }}</p>{{ end }}
       {{ if not .Date.IsZero }}<p class="meta"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time></p>{{ end }}
     </header>
-    {{ if and (ne .Params.toc false) (gt (len .Fragments.Headings) 2) }}
+    {{ if and (ne .Params.toc false) (gt (len .Fragments.HeadingsMap) 3) }}
     <nav class="toc" aria-label="On this page">
       <p class="toc-title">On this page</p>
       {{ .TableOfContents }}

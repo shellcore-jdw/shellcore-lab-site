@@ -3,15 +3,15 @@
   <article class="prose">
     {{ .Content }}
   </article>
-  {{- with where site.Sections "Params.hidden" "!=" true }}
-  <section class="cards" aria-label="Sections">
-    {{- range .ByWeight }}
+  <section class="cards" aria-label="Pages">
+    {{- range site.Menus.main }}
+      {{- with .Page }}{{ if not .IsHome }}
     <a class="card" href="{{ .RelPermalink }}">
       <h2>{{ .LinkTitle }}</h2>
       {{ with .Description }}<p>{{ . }}</p>{{ end }}
     </a>
+      {{- end }}{{ end }}
     {{- end }}
   </section>
-  {{- end }}
 </div>
 {{ end }}
