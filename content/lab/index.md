@@ -32,6 +32,8 @@ Everything is built from a runbook I wrote first. It's the source of truth for w
 
 ## Platform
 
+{{< lab-specs >}}
+
 - **Host:** one desktop running Fedora with KVM/QEMU/libvirt. The VMs are thin clones of golden
   Windows Server 2025, Windows 11 and Rocky Linux images.
 - **Snapshots** are the safety net. Every risky change starts with one, and the domain

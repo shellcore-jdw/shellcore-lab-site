@@ -122,6 +122,18 @@ try:
     dark = b.js('getComputedStyle(document.querySelector(".dg .box")).fill')
     ok(light != dark, f'diagram colours follow the theme toggle ({light} -> {dark})')
     b.js('document.querySelector("[data-set-theme=auto]").click()')
+    # phone: Wrap appears only on overflowing code, applies to all, and is remembered
+    b.viewport(390, 844, True); b.go('/build/phase-6-recovery/')
+    n_over = b.js('document.querySelectorAll("figure.code.overflows").length')
+    n_btn = b.js('[...document.querySelectorAll(".wrap-toggle")].filter(x=>!x.hidden).length')
+    ok(n_over > 0 and n_over == n_btn, f'Wrap button on exactly the {n_over} overflowing blocks')
+    b.js('document.querySelector("figure.code.overflows .wrap-toggle").click()')
+    ok(b.js('document.querySelectorAll("figure.code.wrapped").length') == n_over, 'Wrap applies to every long block')
+    b.go('/build/phase-6-recovery/')
+    ok(b.js('document.querySelectorAll("figure.code.wrapped").length') == n_over, 'Wrap choice remembered')
+    ok(b.js('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'no sideways page scroll with wrap on')
+    b.shot(f'{S}/ui-phone-wrap.png')
+    b.js('localStorage.removeItem("codewrap")')
     print('leftover errors:', b.errors())
 finally:
     b.close()

@@ -36,14 +36,35 @@
   </figure>
 </section>
 
+<section class="specs-band" aria-labelledby="specs-h">
+  <h2 id="specs-h">Lab specs at a glance</h2>
+  {{ partial "lab-specs.html" . }}
+</section>
+
 <section class="paths" aria-labelledby="paths-h">
   <h2 id="paths-h">Where to start</h2>
-  <ul class="path-cards">
-    <li><a href="{{ "/lab/" | relURL }}"><span class="pc-icon">{{ partial "icon.html" "server" }}</span><span class="pc-title">The lab</span><span class="pc-desc">The design in five minutes: networks, hosts, tiers, and what each part is for.</span></a></li>
-    <li><a href="{{ "/build/" | relURL }}"><span class="pc-icon">{{ partial "icon.html" "book" }}</span><span class="pc-title">The runbook</span><span class="pc-desc">Build it yourself, phase by phase, from an empty host to forest recovery and attack.</span></a></li>
-    <li><a href="{{ "/audit/" | relURL }}"><span class="pc-icon">{{ partial "icon.html" "shield" }}</span><span class="pc-title">How the audit works</span><span class="pc-desc">An AI agent on its own box, an account that can read everything and change nothing.</span></a></li>
-    <li><a href="{{ "/lessons/" | relURL }}"><span class="pc-icon">{{ partial "icon.html" "bug" }}</span><span class="pc-title">Lessons</span><span class="pc-desc">The regressions and mistakes, each as symptom, evidence, cause and fix.</span></a></li>
-  </ul>
+  <div class="routes">
+    {{- $routes := slice
+      (dict "icon" "shield" "title" "Reviewing my work" "time" "about 10 minutes" "intro" "What was built, what the audit found, and how I handled what went wrong."
+            "pages" (slice "/lab" "/findings" "/lessons" "/fixes"))
+      (dict "icon" "server" "title" "Building your own lab" "time" "a few weekends" "intro" "The full runbook, from an empty host to forest recovery, with every command."
+            "pages" (slice "/build/design" "/build/phase-0-host-prep" "/build" "/build/appendix-d-progress-tracker"))
+      (dict "icon" "terminal" "title" "Curious about the AI audit" "time" "about 15 minutes" "intro" "How an AI agent audits a domain without being able to change it, and where it got things wrong."
+            "pages" (slice "/audit" "/build/phase-9-audit-box" "/build/phase-9-collection-and-agents" "/lessons"))
+    }}
+    {{- range $routes }}
+    <section class="route">
+      <h3><span class="pc-icon">{{ partial "icon.html" .icon }}</span>{{ .title }}</h3>
+      <p class="route-time">{{ partial "icon.html" "clock" }}{{ .time }}</p>
+      <p>{{ .intro }}</p>
+      <ol>
+        {{- range .pages }}{{ with site.GetPage . }}
+        <li><a href="{{ .RelPermalink }}">{{ if .IsSection }}{{ if eq .Section "build" }}Runbook overview{{ else }}{{ .LinkTitle }}{{ end }}{{ else }}{{ .LinkTitle }}{{ end }}</a></li>
+        {{- end }}{{ end }}
+      </ol>
+    </section>
+    {{- end }}
+  </div>
 </section>
 
 <div class="home-cols">

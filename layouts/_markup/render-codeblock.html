@@ -7,6 +7,7 @@
   <figcaption class="code-head">
     {{ with $title }}<span class="code-title">{{ partial "icon.html" "terminal" }}{{ . }}</span>{{ end }}
     {{ with $langName }}<span class="code-lang">{{ . }}</span>{{ end }}
+    <button class="wrap-toggle" type="button" hidden aria-pressed="false" title="Wrap long lines">{{ partial "icon.html" "wrap" }}<span>Wrap</span></button>
     <button class="copy" type="button" hidden aria-label="Copy code{{ with $title }} for {{ . }}{{ end }}"><span class="i-copy">{{ partial "icon.html" "copy" }}</span><span class="i-check">{{ partial "icon.html" "check" }}</span><span class="copy-label">Copy</span></button>
   </figcaption>
   {{ $res.Wrapped }}

@@ -213,3 +213,26 @@ if (tracker) {
   });
   update();
 }
+
+/* ---------- long code lines: offer "Wrap" only where a block overflows; one setting for all ---------- */
+const codeFigs = $$('figure.code');
+if (codeFigs.length) {
+  let wrapAll = false;
+  try { wrapAll = localStorage.getItem('codewrap') === '1'; } catch (e) {}
+  const apply = () => codeFigs.forEach(f => {
+    const pre = $('pre', f), btn = $('.wrap-toggle', f);
+    if (!pre || !btn) return;
+    f.classList.remove('wrapped');
+    const over = pre.scrollWidth > pre.clientWidth + 2;
+    f.classList.toggle('overflows', over);
+    btn.hidden = !over;
+    if (over && wrapAll) f.classList.add('wrapped');
+    btn.setAttribute('aria-pressed', String(over && wrapAll));
+  });
+  codeFigs.forEach(f => { const btn = $('.wrap-toggle', f); btn && btn.addEventListener('click', () => {
+    wrapAll = !wrapAll; try { localStorage.setItem('codewrap', wrapAll ? '1' : '0'); } catch (e) {}
+    apply();
+  }); });
+  apply();
+  let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(apply, 150); });
+}

@@ -1,0 +1,20 @@
+# Lab facts used by the specs box (layouts/_partials/lab-specs.html).
+# Source: runbook "How to use this runbook" (host) and Lab design, "Resource budget" (VMs).
+host:
+  name: corsair
+  cpu: AMD Ryzen 9 7950X (16 cores, 32 threads)
+  ram_gb: 64
+  os: Fedora, KVM with libvirt
+vms:
+  - { name: fw01, vcpu: 2, ram: 4, disk: 20, os: OPNsense }
+  - { name: dc01, vcpu: 2, ram: 4, disk: 140, os: Windows Server 2025 }
+  - { name: dc02, vcpu: 2, ram: 4, disk: 80, os: Windows Server 2025 }
+  - { name: ca01, vcpu: 2, ram: 3, disk: 80, os: Windows Server 2025 }
+  - { name: fs01, vcpu: 2, ram: 4, disk: 180, os: Windows Server 2025 }
+  - { name: sql01, vcpu: 4, ram: 6, disk: 80, os: Windows Server 2025 }
+  - { name: ws01, vcpu: 4, ram: 4, disk: 80, os: Windows 11 Enterprise }
+  - { name: ws02, vcpu: 4, ram: 4, disk: 80, os: Windows 11 Enterprise }
+  - { name: lnx01, vcpu: 2, ram: 2, disk: 30, os: Rocky Linux }
+  - { name: attacker, vcpu: 8, ram: 8, disk: 60, os: Debian 13 }
+  - { name: audit01, vcpu: 4, ram: 8, disk: 60, os: Rocky Linux }
+build_time: Phases 0–3 take about 9 hours (mostly Windows updates); the admin, services and recovery phases take several weekends.
