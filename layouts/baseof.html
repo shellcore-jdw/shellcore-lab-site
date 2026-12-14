@@ -1,3 +1,4 @@
+{{- if lt hugo.Version "0.171.2" }}{{ errorf "This site needs Hugo 0.171.2 or later, but the build is running Hugo %s. On Cloudflare Pages, set the environment variable HUGO_VERSION=0.171.2 for this environment and retry the deployment." hugo.Version }}{{ end -}}
 <!DOCTYPE html>
 <html lang="{{ site.Language.Locale }}" dir="{{ or site.Language.Direction `ltr` }}">
 <head>

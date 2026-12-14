@@ -9,6 +9,9 @@ disableKinds = ['taxonomy', 'term', 'rss', 'sitemap']
 
 enableRobotsTXT = true
 
+[module.hugoVersion]
+  min = '0.171.2'   # also enforced with a clear error in layouts/baseof.html
+
 [params]
   description = 'A homelab Active Directory build with tiered admin, an AI-assisted read-only audit, and the fixes that followed.'
 
