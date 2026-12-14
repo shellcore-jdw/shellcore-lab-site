@@ -1,10 +1,10 @@
 ---
 title: Phase 6. Resilience and recovery
-description: Backups, three kinds of restore, a reverted DC that survives thanks to its VM-Generation ID, a dead DC replaced, and a full forest recovery from a pre-compromise backup.
+description: Backups, a Recycle Bin restore, an authoritative restore in DSRM, a reverted DC that survives thanks to its VM-Generation ID, a dead DC replaced, and a full forest recovery from a pre-compromise backup.
 weight: 80
 sources:
   - title: AD Lab Build Runbook (my own build document)
-    note: Phase 6, sections 6.1–6.7, Checkpoint 6, and the Operations snapshot rules
+    note: Phase 6, sections 6.1–6.7 and Checkpoint 6 (pages 69–85 of the PDF), updated 2026-12-14 to the lab as it is now
   - title: Microsoft Learn, Active Directory Forest Recovery Guide
     url: https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/forest-recovery-guide/ad-forest-recovery-guide
   - title: Microsoft Learn, Detect and recover from a USN rollback
@@ -29,327 +29,831 @@ sources:
     url: https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/forest-recovery-guide/ad-forest-recovery-reset-the-krbtgt-password
 ---
 
-Most people who run Active Directory have never restored it. This phase breaks the domain on
-purpose, in increasingly serious ways, and brings it back each time:
-
-| Exercise | What breaks | The tool that fixes it |
-|---|---|---|
-| 6.2 Recycle Bin | An OU of users deleted | `Restore-ADObject`, live, nothing rebooted |
-| 6.3 Authoritative restore | Something the Recycle Bin can't help with | Backup, DSRM, `ntdsutil authoritative restore` |
-| 6.4 Snapshot revert | A DC rolled back in time | VM-Generation ID, so the DC protects itself |
-| 6.5 Dead DC | dc01's "hardware" dies | Seize roles, metadata cleanup, rebuild |
-| 6.6 Forest recovery | Every DC is untrustworthy (ransomware) | Microsoft's forest recovery procedure, from a clean backup |
-| 6.7 Return | Everything above | Revert all VMs to `clean-tiered` together |
-
-All of it runs against the `clean-tiered` snapshot from [Phase 5](/build/phase-5-services/), and
-6.7 puts the lab back exactly as it was.
+This phase draws directly on ransomware recovery work. Few candidates for infrastructure or security roles have actually restored Active Directory. After this phase, you will have done it several ways.
 
 ## 6.1 Backups
 
-### A system-state backup on its own disk
+dc01 needs a 60 GB backup disk. Attach it from the host, then format it as E: inside dc01. dc01 is running, so use `--live --config`:
 
-dc01 gets a 60 GB backup disk, attached live from the host and formatted as `E:`. Then Windows
-Server Backup:
+**corsair**
+
+```bash
+sudo qemu-img create -f qcow2 /var/lib/libvirt/images/dc01-backup.qcow2 60G
+sudo virsh attach-disk dc01 /var/lib/libvirt/images/dc01-backup.qcow2 vdb \
+  --driver qemu --subdriver qcow2 --targetbus virtio --live --config
+```
+
+**dc01**
+
+```powershell
+Get-Disk | Where-Object PartitionStyle -eq "RAW" |
+  Initialize-Disk -PartitionStyle GPT -PassThru |
+  New-Partition -DriveLetter E -UseMaximumSize |
+  Format-Volume -FileSystem NTFS -NewFileSystemLabel "Backup" -Confirm:$false
+```
+
+Then:
+
+**dc01**
 
 ```powershell
 Install-WindowsFeature -Name Windows-Server-Backup -IncludeManagementTools
 wbadmin start backup -backupTarget:E: -allCritical -systemState -quiet
-wbadmin enable backup -addtarget:E: -allCritical -systemState -schedule:02:00 -quiet
+wbadmin get versions
+wbadmin get items -version:<version-from-get-versions>
 ```
 
-- `-systemState` covers AD, SYSVOL and the registry.
-- `-allCritical` covers everything needed for a **bare-metal** restore, which 6.6 needs.
+`-allCritical` includes everything needed for a bare-metal restore, and `-systemState` includes AD, SYSVOL and the registry. Schedule it nightly:
 
-### Two rules about backups
+**dc01**
 
-- **A backup older than the tombstone lifetime (180 days by default) can't be restored into a
-  live domain.** Deleted objects will already have been purged on every other DC, so the restored
-  DC would bring back objects the rest of the forest has forgotten. The runbook shows how to read
-  the actual value with `Get-ADObject … -Properties tombstoneLifetime`.
-- **A backup disk inside the same VM isn't a backup.** It dies with the VM. So, with dc01 shut
-  down, the host copies the backup disk to `/var/lib/libvirt/backups/` with `cp --sparse=always`.
-  That off-VM copy is what the forest recovery in 6.6 restores from.
+```powershell
+wbadmin enable backup -addtarget:E: -allCritical -systemState -schedule:02:00 -quiet
+wbadmin get status
+```
+
+> [!NOTE] Learn this
+> A backup older than the **tombstone lifetime** (180 days by default) cannot be restored into a domain, because deleted objects will have been purged everywhere else. Check it with `Get-ADObject -Identity "CN=Directory Service,CN=Windows NT,CN=Services,CN=Configuration,DC=ad,DC=shellcore,DC=net" -Properties tombstoneLifetime`.
+
+A backup disk inside the same VM is not a real backup. From corsair, copy the backup disk somewhere else while dc01 is shut down:
+
+**corsair**
+
+```bash
+sudo virsh shutdown dc01
+while sudo virsh domstate dc01 | grep -q running; do sleep 3; done
+sudo mkdir --parents /var/lib/libvirt/backups
+sudo cp --sparse=always /var/lib/libvirt/images/dc01-backup.qcow2 \
+  /var/lib/libvirt/backups/dc01-backup-$(date +%F).qcow2
+sudo virsh start dc01
+```
+
+Start dc01 again before the next section. The Recycle Bin and restore exercises below all run against a live dc01, and gracefully, since it hosts the AD database.
 
 ## 6.2 Restore with the AD Recycle Bin
 
-The drill: unprotect `OU=Finance`, delete it with every user inside, look at the deleted objects,
-then bring them back.
+**dc01: delete an OU full of users**
 
 ```powershell
+$fin = "OU=Finance,OU=Users,OU=Corp,DC=ad,DC=shellcore,DC=net"
+Get-ADGroupMember -Identity "GG-Finance-Users" | Select-Object SamAccountName
+Set-ADOrganizationalUnit -Identity $fin -ProtectedFromAccidentalDeletion $false
 Remove-ADOrganizationalUnit -Identity $fin -Recursive -Confirm:$false
-Get-ADObject -Filter 'isDeleted -eq $true' -IncludeDeletedObjects -Properties lastKnownParent
+Get-ADObject -Filter 'isDeleted -eq $true' -IncludeDeletedObjects -Properties lastKnownParent |
+  Select-Object Name,ObjectClass,lastKnownParent
 ```
 
-**Restore top-down.** The OU has to exist before its children can go back into it:
+Restore from the top down. The OU has to exist before its children can go back into it:
+
+**dc01**
 
 ```powershell
 Get-ADObject -Filter 'isDeleted -eq $true -and Name -like "Finance*"' -IncludeDeletedObjects |
   Where-Object ObjectClass -eq "organizationalUnit" | Restore-ADObject
 Get-ADObject -Filter "lastKnownParent -eq '$fin'" -IncludeDeletedObjects | Restore-ADObject
+Get-ADUser -Filter * -SearchBase $fin | Select-Object SamAccountName,Enabled
+Get-ADGroupMember -Identity "GG-Finance-Users" | Select-Object SamAccountName
+Set-ADOrganizationalUnit -Identity $fin -ProtectedFromAccidentalDeletion $true
 ```
 
-Then check that `GG-Finance-Users` has its members back, and re-protect the OU.
+The group memberships come back too. That is the key advantage over a pre-Recycle Bin "tombstone reanimation", which lost them.
 
-**Why the Recycle Bin matters:** group memberships come back too. The old way, before the Recycle
-Bin ("tombstone reanimation"), restored a stripped-down object and lost them.
-
-> [!NOTE]
-> These restores are **runbook drills**. The audit later saw the deleted-and-restored objects and
-> password resets in AD, and it labels them as planted, not as an incident.
+> [!NOTE] Planted on purpose
+> These restores (and the helpdesk password resets in [Section 4.7](/build/phase-4-policy/#47-delegation-of-control)) are **runbook drills**. The nightly audit sees the deleted-and-restored objects and the resets in AD, and it is told to label them as planted, not as an incident.
 
 ## 6.3 Authoritative restore from backup
 
-The Recycle Bin only helps with *deletions* made after it was enabled. If an object was
-*changed* badly, or deleted before the Recycle Bin existed, you need the backup. And a normal
-restore isn't enough.
+Use this when the Recycle Bin cannot help: an object was **changed** rather than deleted, or the deletion predates the Recycle Bin. The drill below deletes the Service OU, because the result is easy to see. The DSRM and ntdsutil steps are identical for a modification.
 
-### Why "authoritative"
+**1. Take a fresh backup, then do the damage.** The backup has to contain the OU, so it comes first:
 
-A **non-authoritative** restore puts a DC's database back to the backup and then lets it catch up
-from its partners. dc02 still has the deletion, so it replicates the deletion straight back and the
-restore achieves nothing. An **authoritative** restore raises the version numbers of the chosen
-objects, so *they* win against the deletion when replication resumes.
+**dc01**
 
-### The drill
+```powershell
+wbadmin start backup -backupTarget:E: -allCritical -systemState -quiet
+wbadmin get versions
+Get-ADGroupMember -Identity "GG-Service-Users" | Select-Object SamAccountName
+$svc = "OU=Service,OU=Users,OU=Corp,DC=ad,DC=shellcore,DC=net"
+Set-ADOrganizationalUnit -Identity $svc -ProtectedFromAccidentalDeletion $false
+Remove-ADOrganizationalUnit -Identity $svc -Recursive -Confirm:$false
+repadmin /syncall /AdeP
+```
 
-1. **Back up first, then do the damage.** Take a fresh backup, note the members of
-   `GG-Service-Users` (two users), delete `OU=Service`, and push the deletion to dc02 with
-   `repadmin /syncall /AdeP`. That push is the point: it creates the conflict the restore must win.
-2. **Reboot into Directory Services Restore Mode** (DSRM): `bcdedit /set safeboot dsrepair`.
-   Log on as `.\Administrator` with the **DSRM password** set when dc01 was promoted. It's a
-   separate local password that only exists for this moment.
-3. **Restore system state, and don't reboot yet:**
-   `wbadmin start systemstaterecovery -version:<version> -quiet`
-4. **Mark the subtree authoritative** in `ntdsutil`:
+Write down the newest **Version identifier** from `wbadmin get versions`, and the two GG-Service-Users members (ewalsh and rpatel). You check that both come back. The `repadmin` line pushes the deletion to dc02, which is the point of the drill: after a normal restore, dc02 would replicate the deletion straight back.
 
-   ```text
-   activate instance ntds
-   authoritative restore
-   restore subtree "OU=Service,OU=Users,OU=Corp,DC=ad,DC=shellcore,DC=net"
-   ```
+**2. Reboot into Directory Services Restore Mode.**
 
-5. **Clear safe boot, reboot normally, and replay the back-links.** `ntdsutil` also writes an
-   `.ldf` file of **group memberships** into the current directory. Memberships are stored on the
-   *group*, which wasn't part of the restored subtree, so they need importing separately with
-   `ldifde -i -k -f <file>`.
+**dc01: reboot into Directory Services Restore Mode**
 
-> [!TIP]
-> `cd C:\Lab` before running `ntdsutil`, or the `.ldf` lands in System32. After the reboot,
-> `Set-Location C:\Lab` again before `ldifde`, or it won't find the file.
+```bat
+bcdedit /set safeboot dsrepair
+shutdown /r /t 0
+```
 
-**The proof:** both users are back in the OU, *and* querying dc02 shows them as group members
-again. That second check shows the back-links replicated, not just the objects.
+Log on as `.\Administrator` with the **DSRM password** from Phase 3. Then, in an elevated command prompt:
+
+**dc01 in DSRM**
+
+```bat
+wbadmin get versions
+wbadmin start systemstaterecovery -version:<version> -quiet
+```
+
+If `wbadmin` in DSRM cannot find the catalog on `E:` by itself, name the target and machine explicitly: `wbadmin start systemstaterecovery -version:<version> -backupTarget:E: -machine:DC01 -quiet`.
+
+When it finishes, do **not** restart. A normal restore is non-authoritative: the DC would replicate in from dc02 and the deletion would win again. Mark the subtree authoritative first:
+
+**dc01 in DSRM (interactive ntdsutil)**
+
+```bat
+md C:\Lab 2>nul & cd /d C:\Lab
+ntdsutil
+activate instance ntds
+authoritative restore
+restore subtree "OU=Service,OU=Users,OU=Corp,DC=ad,DC=shellcore,DC=net"
+quit
+quit
+```
+
+`ntdsutil` raises the version numbers of the restored objects so they beat the deletion during replication. It also writes an `.ldf` file of group memberships (back-links) into the current directory, which is why you `cd C:\Lab` first rather than letting it land in System32. Then:
+
+**dc01**
+
+```bat
+bcdedit /deletevalue safeboot
+shutdown /r /t 0
+```
+
+**dc01 after the normal reboot (PowerShell), then check dc02 too**
+
+```powershell
+Set-Location C:\Lab
+Get-ChildItem -Filter "ar_*links*.ldf"
+ldifde -i -k -f <ar_...links_ad.shellcore.net.ldf>
+repadmin /syncall /AdeP
+$svc = "OU=Service,OU=Users,OU=Corp,DC=ad,DC=shellcore,DC=net"
+Get-ADUser -Filter * -SearchBase $svc | Select-Object SamAccountName
+Get-ADGroupMember -Identity "GG-Service-Users" -Server dc02 | Select-Object SamAccountName
+Set-ADOrganizationalUnit -Identity $svc -ProtectedFromAccidentalDeletion $true
+```
+
+Use the file name `Get-ChildItem` prints in the `ldifde` line. ewalsh and rpatel must be back in the OU, and the dc02 query must list both as GG-Service-Users members: that proves the back-links replicated. The `Set-Location C:\Lab` matters: the reboot dropped you back in your profile directory, but ntdsutil wrote the back-link `.ldf` into C:\Lab, so ldifde only finds it if you return there first.
 
 ## 6.4 Snapshot reverts and USN rollback
 
-This is the exercise that explains a rule I follow everywhere in this lab: **domain controllers
-are always snapshotted and reverted together.**
+This exercise shows why the generation ID from [Section 3.1](/build/phase-3-forest/#31-dc01-first-domain-controller) matters. You snapshot dc02 while it runs, create users on dc01 that replicate to dc02, then revert dc02 so it forgets them. A DC rolled back like that without warning is the textbook cause of **USN rollback**.
 
-### What USN rollback is
+**1. Snapshot dc02 while it is running.** First confirm it has a generation ID and note the value:
 
-Every change a DC makes gets an **Update Sequence Number** (USN), a counter that only goes up. Its
-replication partners remember "I've seen dc02's changes up to USN *N*" (keyed by dc02's
-**invocation ID**, the identity of that copy of the database).
+**corsair**
 
-Now revert dc02 to an old snapshot:
-1. dc02's USN counter goes back to an older value.
-2. dc02 starts making *new* changes, reusing USNs its partners believe they've already received.
-3. The partners skip those changes. They're never replicated, and nothing reports an error.
+```bash
+sudo virsh dumpxml dc02 | grep genid
+sudo virsh snapshot-create-as --domain dc02 --name genid-test
+```
 
-Microsoft's troubleshooting article puts it bluntly: monitoring tools such as `repadmin` don't
-report any replication errors. The DC eventually logs **event 2095**, pauses Netlogon, and has to
-be forcibly demoted and rebuilt. Silent divergence like this is the worst kind of AD failure.
+The first line must print a `<genid>...</genid>` line with a GUID. If it prints nothing, stop and add it (the fallback in [Section 3.1](/build/phase-3-forest/#31-dc01-first-domain-controller)) first.
 
-### What VM-Generation ID does
+**2. Create ten test users on dc01 and push them to dc02.** Run as `SHELLCORE\Administrator`:
 
-Modern hypervisors expose a **VM-Generation ID** to the guest, and change it whenever the VM
-re-runs something it has already run: a snapshot revert, a restore from backup, a clone. The DC
-stores the value in its database. At boot it compares the two, and if they differ it does what it
-would after a proper backup restore:
-- **resets its invocation ID**, becoming a "new" replica that partners will replicate to properly,
-- and **discards its RID pool**, so it can't hand out security identifiers that were already used.
+**dc01 (PowerShell)**
 
-libvirt supports this through the `<genid>` element. Every DC in the lab is created with
-`virt-install --metadata genid_enable=yes`, from [Phase 3](/build/phase-3-forest/) onwards.
+```powershell
+1..10 | ForEach-Object {
+  New-ADUser -Name "genid-test$_" -SamAccountName "genid-test$_" `
+    -Path "CN=Users,DC=ad,DC=shellcore,DC=net" -Enabled $false
+}
+repadmin /syncall dc01 /AdeP
+(Get-ADUser -Filter 'Name -like "genid-test*"' -Server dc02 | Measure-Object).Count
+```
 
-### The drill
+The last line must print `10`. The accounts are created disabled with no password, so the 14-character password policy does not get in the way.
 
-1. **Snapshot dc02 while it's running** (`genid-test`), and note its `<genid>` GUID.
-2. **Create ten users on dc01** and force replication. dc02 counts 10.
-3. **Revert dc02** to `genid-test`. Its GUID must now be **different**. libvirt generates a new one
-   when it re-runs a snapshot of a VM with an auto-generated genid.
-4. **Fix dc02's clock first** (the revert rewound it), then read the Directory Service log:
-   - **Event 2170:** the generation ID changed.
-   - **Event 1109:** the invocation ID was reset.
-5. **Replicate.** dc02's count goes back to 10, and `repadmin /showrepl` is clean. dc01 re-sent the
-   ten users because dc02 now presents a new invocation ID.
+**3. Revert dc02** to the moment before those users existed, and confirm the generation ID changed:
 
-Without the generation ID, the same five minutes produce event 2095 and a DC to rebuild.
+**corsair**
 
-> [!IMPORTANT]
-> **Why both DCs are still reverted together.** VM-Generation ID makes a *single*-DC revert
-> survivable. It doesn't make it a good idea. Reverting one DC still throws away its recent
-> changes and forces it to re-replicate. Reverting both together, ideally shut down, means they
-> agree on the state of the directory from the first boot. That's the runbook's Operations rule,
-> and it's why the fix work on this site started with a snapshot of *every* server.
+```bash
+sudo virsh snapshot-revert --domain dc02 --snapshotname genid-test
+sudo virsh dumpxml dc02 | grep genid
+```
+
+The GUID must differ from step 1. libvirt generates a new one whenever it re-runs a VM whose XML holds an auto-generated `<genid/>` from a snapshot, and that change is what Windows watches for.
+
+**4. Fix dc02's clock and read the evidence.** The revert also rewound dc02's clock to snapshot time, so resync it first, then look for the two events that prove the safeguard fired:
+
+**dc02 (PowerShell, in virt-viewer)**
+
+```powershell
+w32tm /resync /rediscover
+Get-WinEvent -FilterHashtable @{LogName = "Directory Service"; Id = 2170, 1109} -MaxEvents 10 |
+  Format-List TimeCreated, Id, Message
+```
+
+Event **2170** reports that the generation ID changed. Event **1109** reports that the DC reset its invocation ID, which is what lets dc01 safely replicate the ten users back instead of treating dc02 as a partner that already has them.
+
+**5. Confirm dc02 recovered.**
+
+**dc02**
+
+```powershell
+repadmin /syncall dc02 /Ade
+(Get-ADUser -Filter 'Name -like "genid-test*"' -Server dc02 | Measure-Object).Count
+repadmin /showrepl dc02
+```
+
+The count is back to `10` and `repadmin /showrepl` shows every partition succeeding. Without a generation ID, the same revert causes **USN rollback**: event 2095, Netlogon paused, and a DC that has to be forcibly demoted and rebuilt. That is why reverting a single domain controller snapshot is dangerous on hypervisors without VM-Generation ID support.
+
+**6. Clean up** so the exercise does not clutter later phases:
+
+**dc01**
+
+```powershell
+Get-ADUser -Filter 'Name -like "genid-test*"' | Remove-ADUser -Confirm:$false
+repadmin /syncall dc01 /AdeP
+```
+
+**corsair: only clean-tiered should remain**
+
+```bash
+sudo virsh snapshot-delete --domain dc02 --snapshotname genid-test
+sudo virsh snapshot-list dc02
+```
 
 ## 6.5 A dead domain controller
 
-The drill: dc01, holder of all five FSMO roles, dies outright. dc02 carries the domain alone,
-dc01's remains are cleaned out of AD, and a new dc01 is built.
+You kill dc01 as if its hardware died, carry the domain on dc02 alone, clean up, and rebuild dc01. Run every domain command here as `SHELLCORE\Administrator`: seizing the Schema and Domain Naming roles needs Enterprise or Schema Admins (the 4.10 note).
 
-### Before killing it, preserve the way back
+**1. Confirm dc02 can carry the domain alone.**
 
-dc01's `clean-tiered` snapshot lives *inside* `dc01.qcow2`, and `virsh undefine` deletes libvirt's
-record of it. So before the "hardware failure", the runbook:
-1. Saves the VM definition and the snapshot's XML to `/var/lib/libvirt/keep/`.
-2. Runs `virsh undefine --snapshots-metadata`, which removes only libvirt's record, not the
-   snapshot data.
-3. Parks the disk under a new name.
-
-Only then does `virsh destroy` pull the plug. It's the one place the runbook allows
-`destroy` on a DC, because a power cut is the point of the drill.
-
-### Carry the domain on dc02
-
-**Pre-check that dc02 can stand alone:**
-- it's a global catalog,
-- DNS and DHCP are running,
-- the SRV records list both DCs,
-- DHCP failover is in state Normal.
-
-**Seize all five roles:**
+**dc02**
 
 ```powershell
-Move-ADDirectoryServerOperationMasterRole -Identity "DC02" `
-  -OperationMasterRole SchemaMaster,DomainNamingMaster,PDCEmulator,RIDMaster,InfrastructureMaster -Force
+Get-ADDomainController -Identity DC02 | Select-Object Name, IsGlobalCatalog
+Get-Service -Name DNS, DHCPServer | Select-Object Name, Status
+Resolve-DnsName -Name _ldap._tcp.dc._msdcs.ad.shellcore.net -Type SRV -Server 127.0.0.1
+Get-DhcpServerv4Failover | Select-Object Name, State, PartnerServer
+netdom query fsmo
 ```
 
-Moving a role from a *living* DC is a **transfer**. `-Force` makes it a **seizure**, only for a
-holder that will never come back. Microsoft's guidance is explicit about the RID master in
-particular: seize it only when you're sure the old one can't be brought back into service.
+Expect `IsGlobalCatalog True`, both services `Running`, SRV records for both DCs, the `dc01-dc02` relationship in state `Normal`, and all five roles on DC01. Fix anything that differs before you continue.
 
-**Metadata cleanup.** A DC that never demoted leaves its server object, computer account and NTDS
-settings behind. `ntdsutil "metadata cleanup" "remove selected server <DN>"` removes them. Then
-check that nothing named DC01 is left under Sites or Domain Controllers.
+**2. Kill dc01, but keep its clean-tiered snapshot.** dc01's `clean-tiered` snapshot lives inside `dc01.qcow2`, and `undefine` deletes libvirt's record of it. Delete the disk the way a real dead server forces you to, and 6.7 cannot revert the lab. So save the definition and the snapshot record first, then move the disk aside instead of deleting it:
 
-**DNS cleanup.** Run `nltest /dsderegdns` for the locator records, then a loop that finds every A,
-NS, CNAME, SRV and PTR record still naming dc01 or 10.10.10.10. The runbook **lists them first and
-deletes second**, because DNS is the one place a careless regex takes out a live record.
+**corsair**
 
-**Make dc02 self-sufficient:**
-1. Point its DNS at itself.
-2. It's now the PDC emulator, so it becomes the forest's time source, syncing to external NTP.
-3. Put DHCP failover into *partner down*, then remove the relationship.
-4. Remove dc01's stale DHCP authorization so the new dc01 can authorize cleanly.
-5. Repeat `dcdiag /e /q` until it's clean.
+```bash
+sudo virsh destroy dc01
+sudo mkdir --parents /var/lib/libvirt/keep
+sudo virsh dumpxml --inactive dc01 | sudo tee /var/lib/libvirt/keep/dc01.xml > /dev/null
+sudo virsh snapshot-dumpxml --domain dc01 --snapshotname clean-tiered \
+  | sudo tee /var/lib/libvirt/keep/dc01-clean-tiered.xml > /dev/null
+sudo virsh undefine dc01 --snapshots-metadata
+sudo mv /var/lib/libvirt/images/dc01.qcow2 /var/lib/libvirt/images/dc01-clean-tiered.qcow2
+sudo qemu-img snapshot -l /var/lib/libvirt/images/dc01-clean-tiered.qcow2
+```
 
-### Rebuild dc01
+The last line must list `clean-tiered`. `--snapshots-metadata` lets undefine succeed while dc01 still has snapshots; it removes only libvirt's record, not the snapshot data inside the disk. `virsh destroy` is right here: this is the deliberate failure drill the Operations warning allows.
 
-The new dc01 is a fresh clone with a generation ID, the same name and address, promoted with
-`Install-ADDSDomainController`. The DSRM password is prompted for, never written down. Then
-everything goes back where [Phase 4](/build/phase-4-infrastructure/) left it:
-- the five roles return to dc01 (a *transfer* this time, since dc02 is alive),
-- dc01 becomes the external time source again, and dc02 goes back to domain time,
-- DHCP is reinstalled and authorized on dc01, and failover is re-created from dc02, which now owns
-  the scope and copies it back.
+**3. Seize all five roles on dc02.**
 
-## 6.6 Full forest recovery (the ransomware scenario)
+**dc02**
 
-**Scenario:** an attacker held Domain Admin for weeks. Every DC is untrustworthy, so nothing can be
-repaired in place. A clean forest has to come back from a backup taken *before* the compromise.
-Microsoft's **AD Forest Recovery Guide** is the authoritative procedure, and this section walks
-its steps.
+```powershell
+netdom query fsmo
+Move-ADDirectoryServerOperationMasterRole -Identity "DC02" `
+  -OperationMasterRole SchemaMaster,DomainNamingMaster,PDCEmulator,RIDMaster,InfrastructureMaster `
+  -Force
+netdom query fsmo
+```
 
-In the lab:
-- the 6.1 backup of dc01 plays the "clean pre-compromise backup",
-- it's restored into a new VM, **dc01r**, on a new isolated network (`lab-recovery`) with nothing
-  else on it,
-- the real VMs stay off and untouched.
+Seizing (`-Force`) is for a role holder that will never return. Moving a role from a living DC is a transfer, as in [Section 4.10](/build/phase-4-infrastructure/#410-fsmo-roles). The second `netdom query fsmo` must show DC02 for all five.
 
-> [!CAUTION]
-> Never start dc01 or dc02 while dc01r is on the lab network. It has the same name and address,
-> and it belongs to a forest that no longer agrees with theirs.
+**4. Clean up dc01's metadata.** Confirm the server object's DN, then remove it with ntdsutil's one-line form:
 
-### The steps, and why each one exists
+**dc02 (PowerShell)**
 
-| # | Step | Why |
-|---|---|---|
-| 1 | Shut everything down | Isolate. In a real incident you'd also preserve memory and disk images of the compromised DCs as evidence. |
-| 2 | Work on a *copy* of the backup | Never risk the only copy. In real life, incident response decides which backup predates the compromise. |
-| 3 | New VM with a blank 80 GB disk, the backup disk, the Windows ISO and the virtio driver ISO | A bare-metal restore onto "new hardware" |
-| 4 | Boot WinRE, then `drvload` the virtio storage driver | WinRE has no VirtIO driver, so neither disk is visible until it's loaded. A classic KVM gotcha. |
-| 5 | `wbadmin start sysrecovery … -recreateDisks` | Partitions the blank disk to match the backup and restores everything |
-| 6 | Fix the NIC (it comes up as a *new* adapter on DHCP) and set **`Repl Perform Initial Synchronizations = 0`** | A DC holding FSMO roles normally waits to replicate with a partner before serving. Its partners are never coming back, so the gate is lowered. Set it back to 1 after recovery. |
-| 7 | Mark **SYSVOL authoritative** (`msDFSR-Options = 1`), restart DFSR, wait for **event 4602** | Otherwise SYSVOL waits for a partner to sync from, and Group Policy never comes back |
-| 8 | Check all five roles are on DC01, seizing if needed. Metadata-clean dc02 and its DNS records. | dc02 is part of the compromised forest and won't be coming back |
-| 9 | **Raise the RID pool by 100,000**, then invalidate the current pool | Objects created after the backup used RIDs the restored DC doesn't know about. Jumping ahead makes sure no new object reuses a SID an attacker's object might hold. |
-| 10 | Reset dc01's **computer account password twice** | Its old machine password was known to the attacker |
-| 11 | Reset **krbtgt twice** | krbtgt signs every Kerberos ticket. Resetting it kills forged ("golden") tickets. Twice, because AD keeps the previous password for continuity. |
-| 12 | Reset **every admin password and the DSRM password** before any new DC is built | Any credential that existed during the compromise must be treated as stolen |
-| 13 | Validate: global catalog, the only DC in `nltest /dclist`, clean `dcdiag` | |
-| 14 | Move dc01r to the lab network with only fw01 and ws01; run `Test-ComputerSecureChannel` | A client whose machine password changed after the backup can't authenticate until it's repaired |
-| 15 | **Assume breach** | The backup may carry the attacker's persistence too |
+```powershell
+$dn = "CN=DC01,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration," +
+  "DC=ad,DC=shellcore,DC=net"
+Get-ADObject -Identity $dn
+ntdsutil "metadata cleanup" "remove selected server $dn" quit quit
+```
 
-A few details from the runbook worth understanding:
+Click **Yes** in the **Server Remove Confirmation Dialog**. If `Get-ADObject` errors, dc01 sits in another site: run the `-SearchBase` line below on its own to find its real DN, and use that. Then confirm nothing is left:
 
-- **The RID arithmetic.** `rIDAvailablePool` packs two numbers into one 64-bit value. The low 32
-  bits are the next RID to hand out, and the high 32 bits are the ceiling. Adding 100,000 to the
-  whole value raises only the low part. Microsoft's guide does exactly this with a calculator in
-  ADSI Edit, and the runbook does it in PowerShell and prints the before and after. The first
-  object created afterwards fails once. That failure is what requests the new pool, so retry it.
-- **krbtgt timing.** Microsoft's forest-recovery page says to wait **10 hours** between the two
-  resets, the default maximum ticket lifetime, so tickets issued under the first new key expire
-  first. In an isolated lab I reset straight away. A runbook for real use keeps the wait.
-- **What's left out.** Microsoft also has you replace gMSA passwords (`gmsa-sql` here). That means
-  a new KDS root key and re-created gMSAs, which is outside this drill.
+**dc02: both should return nothing**
 
-### Step 15: assume breach
+```powershell
+Get-ADComputer -Filter 'Name -eq "DC01"'
+Get-ADObject -SearchBase "CN=Sites,CN=Configuration,DC=ad,DC=shellcore,DC=net" `
+  -Filter 'Name -eq "DC01"'
+```
 
-The restored forest is only as clean as the backup. The runbook checks the usual persistence
-spots on dc01r:
-- members of Domain Admins, Enterprise Admins, Schema Admins and Administrators,
-- accounts with `adminCount = 1` and when they were created,
-- who can edit **AdminSDHolder**, the template whose permissions get stamped onto every protected
-  account,
-- `ScheduledTasks.xml` files in SYSVOL policies (a GPO that runs a task everywhere),
-- recently changed **certificate templates** (an AD CS backdoor).
+If either still returns an object, remove it with everything under it:
 
-Anything unexplained is persistence that came back with the backup.
+**dc02 (only if the check found leftovers)**
 
-> [!TIP]
-> **In production, the next step is new DCs from clean images, never the old ones restored.** In
-> the lab I stop at step 15 and go to 6.7.
+```powershell
+Get-ADComputer -Filter 'Name -eq "DC01"' |
+  Set-ADObject -ProtectedFromAccidentalDeletion $false -PassThru |
+  Remove-ADObject -Recursive -Confirm:$false
+Get-ADObject -SearchBase "CN=Sites,CN=Configuration,DC=ad,DC=shellcore,DC=net" `
+  -Filter 'Name -eq "DC01"' | Remove-ADObject -Recursive -Confirm:$false
+```
+
+**5. Remove dc01's DNS records.** `nltest /dsderegdns` removes the DC locator records. The loop then finds every A, NS, CNAME, SRV and PTR record still naming dc01 or its address. List them first:
+
+**dc02 (PowerShell)**
+
+```powershell
+$old = "dc01"; $oldIp = "10.10.10.10"
+nltest /dsderegdns:"$old.ad.shellcore.net"
+$zones = "ad.shellcore.net", "_msdcs.ad.shellcore.net", "10.10.10.in-addr.arpa"
+$pattern = "\b$old\b|\b$([regex]::Escape($oldIp))\b"
+$stale = foreach ($z in $zones) {
+  Get-DnsServerResourceRecord -ZoneName $z |
+    Where-Object { ($_.RecordData | Out-String) -match $pattern } |
+    Add-Member -NotePropertyName Zone -NotePropertyValue $z -PassThru
+}
+$stale | Format-Table Zone, HostName, RecordType -AutoSize
+```
+
+Read the list before deleting anything. Every entry must point at dc01 or 10.10.10.10: its A record, the `@`, DomainDnsZones and ForestDnsZones A records for 10.10.10.10, NS records naming dc01, its `_msdcs` CNAME and its PTR. Then delete them and check the locator record:
+
+**dc02: only dc02 should be listed**
+
+```powershell
+$stale | ForEach-Object { $_ | Remove-DnsServerResourceRecord -ZoneName $_.Zone -Force }
+Resolve-DnsName -Name _ldap._tcp.dc._msdcs.ad.shellcore.net -Type SRV -Server 127.0.0.1
+```
+
+**6. Make dc02 self-sufficient.** Point its DNS client at itself only for now, give it the external NTP source since it is now the PDC (the 3.1 commands), put DHCP failover into partner-down and then remove it, and remove dc01's stale DHCP authorization so the rebuilt dc01 can re-authorize cleanly:
+
+**dc02**
+
+```powershell
+Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 127.0.0.1
+w32tm /config /manualpeerlist:"0.us.pool.ntp.org,0x8 1.us.pool.ntp.org,0x8" `
+  /syncfromflags:manual /reliable:yes /update
+Restart-Service -Name w32time
+w32tm /resync /rediscover
+w32tm /query /source
+Set-DhcpServerv4Failover -Name "dc01-dc02" -PartnerDown
+Remove-DhcpServerv4Failover -Name "dc01-dc02" -Force
+Remove-DhcpServerInDC -DnsName "dc01.ad.shellcore.net" -IPAddress 10.10.10.10
+Get-DhcpServerv4Scope
+dcdiag /e /q
+```
+
+`Get-DhcpServerv4Scope` must still show the 10.10.20.0 scope: removing the relationship deletes the scope only on the partner, which is the dead dc01. Rerun `dcdiag /e /q` until it comes back clean.
+
+**7. Rebuild dc01 from a fresh clone.** The old disk stays parked as `dc01-clean-tiered.qcow2`, so the new clone gets its own overlay. `--metadata genid_enable=yes` adds the generation ID at creation:
+
+**corsair**
+
+```bash
+sudo qemu-img create -f qcow2 \
+  -b /var/lib/libvirt/images/base-ws2025.qcow2 -F qcow2 \
+  /var/lib/libvirt/images/dc01.qcow2
+sudo virt-install \
+  --name dc01 \
+  --memory 4096 \
+  --vcpus 2 \
+  --cpu host-passthrough \
+  --machine q35 \
+  --metadata genid_enable=yes \
+  --disk path=/var/lib/libvirt/images/dc01.qcow2,format=qcow2,bus=virtio \
+  --network network=lab-servers,model=virtio \
+  --os-variant win2k25 \
+  --graphics spice \
+  --video virtio \
+  --import \
+  --noautoconsole
+sudo virsh dumpxml dc01 | grep genid
+virt-viewer --reconnect --wait --connect qemu:///system dc01
+```
+
+Finish first-run setup and set the local Administrator password, then:
+
+**new dc01**
+
+```powershell
+Rename-Computer -NewName DC01 -Restart
+```
+
+**new dc01 (after the rename reboot)**
+
+```powershell
+New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 10.10.10.10 -PrefixLength 24 `
+  -DefaultGateway 10.10.10.1
+Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 10.10.10.11
+Set-TimeZone -Id "Eastern Standard Time"
+Install-WindowsFeature -Name AD-Domain-Services -IncludeManagementTools
+Install-ADDSDomainController `
+  -DomainName "ad.shellcore.net" `
+  -InstallDns `
+  -Credential (Get-Credential "SHELLCORE\Administrator") `
+  -SafeModeAdministratorPassword (Read-Host -AsSecureString "DSRM password")
+```
+
+**8. Put everything back where 4.10 left it.** After the promotion reboot, log on to dc01 as `SHELLCORE\Administrator`. dc01 takes back all five roles, the external NTP source and partner-first DNS:
+
+**dc01**
+
+```powershell
+Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 10.10.10.11,127.0.0.1
+Add-DnsServerForwarder -IPAddress 10.10.10.1 -PassThru
+Move-ADDirectoryServerOperationMasterRole -Identity "DC01" `
+  -OperationMasterRole SchemaMaster,DomainNamingMaster,PDCEmulator,RIDMaster,InfrastructureMaster `
+  -Confirm:$false
+netdom query fsmo
+w32tm /config /manualpeerlist:"0.us.pool.ntp.org,0x8 1.us.pool.ntp.org,0x8" `
+  /syncfromflags:manual /reliable:yes /update
+Restart-Service -Name w32time
+w32tm /resync /rediscover
+```
+
+**dc02: back to partner-first DNS and domain time**
+
+```powershell
+Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 10.10.10.10,127.0.0.1
+w32tm /config /syncfromflags:domhier /reliable:no /update
+Restart-Service -Name w32time
+w32tm /resync /rediscover
+w32tm /query /source
+```
+
+Then DHCP. Install and authorize it on dc01, and recreate failover **from dc02**, which owns the scope now, so the relationship copies the scope to dc01:
+
+**dc01**
+
+```powershell
+Install-WindowsFeature -Name DHCP -IncludeManagementTools
+Add-DhcpServerSecurityGroup
+Add-DhcpServerInDC -DnsName "dc01.ad.shellcore.net" -IPAddress 10.10.10.10
+Restart-Service -Name DHCPServer
+```
+
+**dc02**
+
+```powershell
+Add-DhcpServerv4Failover -Name "dc01-dc02" -PartnerServer "dc01.ad.shellcore.net" `
+  -ScopeId 10.10.20.0 -LoadBalancePercent 50 -SharedSecret (Read-Host "Shared secret")
+Get-DhcpServerv4Failover
+```
+
+**dc01: final check**
+
+```powershell
+dcdiag /e /q
+repadmin /replsummary
+Get-DhcpServerv4Scope -ComputerName dc01
+```
+
+## 6.6 Full forest recovery (ransomware scenario)
+
+**Scenario:** an attacker held Domain Admin for weeks and every DC is untrustworthy. You must bring back a clean forest from a backup taken before the compromise. Microsoft's **Active Directory Forest Recovery Guide** is the authoritative procedure; this section walks its steps in the lab.
+
+**The lab version:** your 6.1 backup of the original dc01 plays the clean pre-compromise backup. You restore it into a new VM, **dc01r**, on a network with nothing else on it. The real VMs stay shut down and untouched, and 6.7 reverts them afterwards.
+
+> [!WARNING] Warning
+> Never start dc01 or dc02 while dc01r is running on lab-servers. The rebuilt dc01 has the same name and address, and both belong to a forest that no longer agrees with the restored one.
+
+**1. Isolate.** Shut down every VM with the [Section 5.6](/build/phase-5-services/#56-remote-admin-check-then-the-clean-tiered-snapshot) stop block (your `shutdown.sh`), then confirm with `sudo virsh list --all`. In a real incident you would also pull the network and preserve evidence (memory and disk images of the compromised DCs) before touching anything.
+
+**2. Pick the backup** and work on a copy, never on the only one. In a real recovery, incident-response findings decide which backup predates the compromise.
+
+**corsair**
+
+```bash
+ls -l /var/lib/libvirt/backups/
+sudo cp --sparse=always /var/lib/libvirt/backups/dc01-backup-<date>.qcow2 \
+  /var/lib/libvirt/images/dc01r-backup.qcow2
+```
+
+**3. Build the isolated network and the recovery VM.** Like the four lab networks (1.1), `lab-recovery` is a bare bridge with no host address and no route anywhere. The 80 GB blank disk matches the base image, so the restored volumes fit.
+
+**corsair**
+
+```bash
+printf '<network>\n  <name>lab-recovery</name>\n</network>\n' > /tmp/lab-recovery.xml
+sudo virsh net-define /tmp/lab-recovery.xml
+sudo virsh net-start lab-recovery
+sudo qemu-img create -f qcow2 /var/lib/libvirt/images/dc01r.qcow2 80G
+sudo virt-install \
+  --name dc01r \
+  --memory 4096 \
+  --vcpus 2 \
+  --cpu host-passthrough \
+  --machine q35 \
+  --metadata genid_enable=yes \
+  --disk path=/var/lib/libvirt/images/dc01r.qcow2,format=qcow2,bus=virtio \
+  --disk path=/var/lib/libvirt/images/dc01r-backup.qcow2,format=qcow2,bus=virtio \
+  --cdrom /var/lib/libvirt/images/<server2025-eval>.iso \
+  --disk path=/usr/share/virtio-win/virtio-win.iso,device=cdrom,bus=sata \
+  --network network=lab-recovery,model=virtio \
+  --os-variant win2k25 \
+  --graphics spice \
+  --video virtio \
+  --noautoconsole
+virt-viewer --reconnect --wait --connect qemu:///system dc01r
+```
+
+**4. Boot the recovery environment and load the storage driver.** This time **do** press a key at **Press any key to boot from CD or DVD**. On the setup screens click **Next**, then **Repair my PC** (older media: **Repair your computer**), choose your keyboard layout if asked, then **Troubleshoot > Command Prompt**. WinRE has no VirtIO storage driver, so neither disk is visible yet. Find the virtio-win CD, load the driver, and look at the disks:
+
+**dc01r, WinRE Command Prompt**
+
+```bat
+for %d in (D E F G H I J) do @if exist %d:\viostor\2k25\amd64\viostor.inf echo virtio-win is %d:
+drvload <virtio-letter>:\viostor\2k25\amd64\viostor.inf
+diskpart
+list disk
+list volume
+exit
+```
+
+`list disk` must now show two disks: the blank 80 GB one and the 60 GB backup disk. `list volume` shows the backup volume with label **Backup**; note its drive letter (called `<B>` below).
+
+**5. Restore the whole server.** Get the version identifier, then run the bare-metal restore. The `^` continues the command onto a second line in cmd:
+
+**dc01r, WinRE Command Prompt**
+
+```bat
+wbadmin get versions -backupTarget:<B>: -machine:DC01
+wbadmin start sysrecovery -version:<MM/DD/YYYY-HH:MM> -backupTarget:<B>: ^
+  -machine:DC01 -recreateDisks -quiet
+```
+
+`-recreateDisks` partitions and formats the blank disk to match the backup; the disk holding the backup itself is excluded. When it finishes, type `exit`, choose **Continue**, and this time do **not** press a key at the CD prompt, so it boots the restored disk.
+
+**6. First boot: network and the initial-sync gate.** Log on as `SHELLCORE\Administrator` with the password that was current when the backup was taken. The VM is new hardware, so Windows usually brings its NIC up as a new adapter (often **Ethernet 2**) on DHCP, and the static address does not come back. Check first:
+
+**dc01r (PowerShell)**
+
+```powershell
+Get-NetIPConfiguration
+```
+
+If the adapter that is up does not show 10.10.10.10, run the `New-NetIPAddress` line below; otherwise skip that line. Either way, point DNS at itself and set the initial-sync gate:
+
+**dc01r**
+
+```powershell
+$nic = Get-NetAdapter | Where-Object Status -eq "Up"
+New-NetIPAddress -InterfaceIndex $nic.ifIndex -IPAddress 10.10.10.10 -PrefixLength 24 `
+  -DefaultGateway 10.10.10.1
+Set-DnsClientServerAddress -InterfaceIndex $nic.ifIndex -ServerAddresses 127.0.0.1
+New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\NTDS\Parameters" `
+  -Name "Repl Perform Initial Synchronizations" -PropertyType DWord -Value 0 -Force
+Restart-Computer
+```
+
+The registry value lets a DC that holds operations master roles start serving without first replicating with a partner it will never see again. Microsoft's guide sets it before reconnecting the DC; in production you set it back to `1` once the forest is fully recovered.
+
+**7. Mark SYSVOL authoritative.** After the reboot, set `msDFSR-Options` to `1` on dc01r's SYSVOL subscription, restart DFSR, and confirm:
+
+**dc01r**
+
+```powershell
+$sub = "CN=SYSVOL Subscription,CN=Domain System Volume,CN=DFSR-LocalSettings," +
+  "CN=DC01,OU=Domain Controllers,DC=ad,DC=shellcore,DC=net"
+Set-ADObject -Identity $sub -Replace @{"msDFSR-Options" = 1}
+Get-ADObject -Identity $sub -Properties "msDFSR-Options" | Select-Object "msDFSR-Options"
+Restart-Service -Name DFSR -PassThru
+Get-WinEvent -LogName "DFS Replication" | Where-Object Id -eq 4602 | Format-Table -AutoSize -Wrap
+net share
+```
+
+Expect event **4602** (SYSVOL initialized), and `net share` must list SYSVOL and NETLOGON. If 4602 has not appeared yet, wait a minute and run the `Get-WinEvent` line again.
+
+**8. Roles and the other DC.** All five roles should already be on DC01, since it held them all when the backup was taken:
+
+**dc01r**
+
+```powershell
+netdom query fsmo
+```
+
+If any role shows DC02, seize it with the 6.5 step 3 command, changing `-Identity` to `"DC01"`. Then remove dc02 from the restored forest: the same cleanup as 6.5 steps 4 and 5, with dc02's values:
+
+**dc01r**
+
+```powershell
+$dn = "CN=DC02,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration," +
+  "DC=ad,DC=shellcore,DC=net"
+Get-ADObject -Identity $dn
+ntdsutil "metadata cleanup" "remove selected server $dn" quit quit
+Get-ADComputer -Filter 'Name -eq "DC02"'
+```
+
+Click **Yes** in the dialog, use the 6.5 step 4 leftovers block if `Get-ADComputer` still returns DC02, then run the 6.5 step 5 DNS block with its first line changed to `$old = "dc02"; $oldIp = "10.10.10.11"`.
+
+**9. Raise the RID pool by 100,000, then invalidate the current pool.** This makes sure no new object reuses a SID that was issued after the backup:
+
+**dc01r**
+
+```powershell
+$ridDn = 'CN=RID Manager$,CN=System,DC=ad,DC=shellcore,DC=net'
+$before = (Get-ADObject -Identity $ridDn -Properties rIDAvailablePool).rIDAvailablePool
+Set-ADObject -Identity $ridDn -Replace @{rIDAvailablePool = $before + 100000}
+$after = (Get-ADObject -Identity $ridDn -Properties rIDAvailablePool).rIDAvailablePool
+"Next RID before: {0}  after: {1}" -f ($before % 4294967296), ($after % 4294967296)
+```
+
+`rIDAvailablePool` packs two numbers into one 64-bit value: the low 32 bits are the next RID to hand out, the high 32 bits the ceiling. Adding 100,000 to the whole value raises only the low part, which is exactly what Microsoft's procedure does with a calculator in ADSI Edit. The last line must show the next RID up by exactly 100,000. Then Microsoft's invalidation snippet:
+
+**dc01r**
+
+```powershell
+$Domain = New-Object System.DirectoryServices.DirectoryEntry
+$DomainSid = $Domain.objectSid
+$RootDSE = New-Object System.DirectoryServices.DirectoryEntry("LDAP://RootDSE")
+$RootDSE.UsePropertyCache = $false
+$RootDSE.Put("invalidateRidPool", $DomainSid.Value)
+$RootDSE.SetInfo()
+```
+
+The first user, group or computer you create afterwards fails once with an error. Retry it: that first attempt is what requests the new pool.
+
+**10. Reset the DC's computer account password twice.** Enter the Administrator password at each prompt:
+
+**dc01r**
+
+```powershell
+netdom resetpwd /server:DC01 /userd:SHELLCORE\Administrator /passwordd:*
+netdom resetpwd /server:DC01 /userd:SHELLCORE\Administrator /passwordd:*
+```
+
+**11. Reset krbtgt twice.** The 4.11 script needs a download, which this isolated network cannot do. Reset the account directly instead: AD replaces whatever password you give with a random one. Check the key version, reset, check it went up by one, then reset again:
+
+**dc01r: run the reset line twice, checking the version after each**
+
+```powershell
+Get-ADUser -Identity krbtgt -Properties msDS-KeyVersionNumber, PasswordLastSet |
+  Select-Object msDS-KeyVersionNumber, PasswordLastSet
+Set-ADAccountPassword -Identity krbtgt -Reset `
+  -NewPassword (ConvertTo-SecureString (New-Guid).Guid -AsPlainText -Force)
+```
+
+> [!NOTE] Production timing
+> Microsoft's forest-recovery krbtgt page calls for a **10-hour wait** between the two resets, so tickets issued under the first new key can expire. In this isolated lab you can run the second reset straight away; keep the wait in the runbook you write for real use.
+
+**12. Reset every admin credential and the DSRM password,** before any additional DC is built. The loop prompts for a new password for each member of the admin groups, the built-in Administrator included:
+
+**dc01r**
+
+```powershell
+$groups = "Domain Admins", "Enterprise Admins", "Schema Admins", "GG-Tier0-Admins"
+$admins = $groups | ForEach-Object { Get-ADGroupMember -Identity $_ -Recursive } |
+  Where-Object objectClass -eq "user" | Sort-Object SamAccountName -Unique
+$admins | Select-Object SamAccountName
+$admins | ForEach-Object {
+  Set-ADAccountPassword -Identity $_ -Reset `
+    -NewPassword (Read-Host -AsSecureString "New password for $($_.SamAccountName)")
+}
+ntdsutil "set dsrm password" "reset password on server null" quit quit
+```
+
+ntdsutil prompts twice for the new DSRM password. Microsoft also has you replace gMSA passwords (gmsa-sql here); that means a new KDS root key and re-created gMSAs, which is outside this drill.
+
+**13. Validate.**
+
+**dc01r**
+
+```powershell
+Get-ADDomainController -Identity DC01 | Select-Object Name, IsGlobalCatalog
+nltest /dclist:ad.shellcore.net
+repadmin /viewlist *
+dcdiag /q
+```
+
+Expect `IsGlobalCatalog True` (a single-domain forest keeps its global catalog, so there is nothing to remove), DC01 as the only DC in both lists, and a clean `dcdiag`.
+
+**14. Reconnect a client.** Move dc01r onto lab-servers, with the old dc01 and dc02 still off, and bring up the firewall and one workstation:
+
+**corsair**
+
+```bash
+sudo virsh shutdown dc01r
+while sudo virsh domstate dc01r | grep -q running; do sleep 3; done
+sudo virt-xml dc01r --edit --network network=lab-servers
+sudo virsh start fw01
+sudo virsh start dc01r
+sudo virsh start ws01
+```
+
+Log on to ws01 as a domain user such as pshah. In an elevated PowerShell on ws01 (your Tier 2 admin account), check the machine's trust with the restored domain:
+
+**ws01**
+
+```powershell
+Test-ComputerSecureChannel -Verbose
+```
+
+If it returns `False`, ws01 changed its machine password after the backup was taken. Repair it with `Test-ComputerSecureChannel -Repair -Credential (Get-Credential "SHELLCORE\Administrator")`. In production the next step is new DCs from clean images ([Section 3.4](/build/phase-3-forest/#34-dc02-second-domain-controller)), never the old ones restored. In the lab, stop here: 6.7 puts the original lab back.
+
+**15. Assume breach.** The backup may carry persistence the attacker planted before it was taken. Check the usual places on dc01r:
+
+**dc01r**
+
+```powershell
+foreach ($g in "Domain Admins", "Enterprise Admins", "Schema Admins", "Administrators") {
+  Get-ADGroupMember -Identity $g -Recursive |
+    Select-Object @{n = "Group"; e = {$g}}, SamAccountName
+}
+Get-ADUser -Filter 'adminCount -eq 1' -Properties whenCreated |
+  Select-Object SamAccountName, whenCreated
+(Get-Acl -Path "AD:CN=AdminSDHolder,CN=System,DC=ad,DC=shellcore,DC=net").Access |
+  Select-Object IdentityReference, ActiveDirectoryRights, AccessControlType -Unique
+Get-ChildItem -Path C:\Windows\SYSVOL\domain\Policies -Recurse -Filter ScheduledTasks.xml
+$tmpl = "CN=Certificate Templates,CN=Public Key Services,CN=Services," +
+  "CN=Configuration,DC=ad,DC=shellcore,DC=net"
+Get-ADObject -SearchBase $tmpl -Filter * -Properties whenCreated, whenChanged |
+  Sort-Object whenChanged -Descending | Select-Object -First 10 Name, whenCreated, whenChanged
+```
+
+In order, these cover admin group members, accounts AdminSDHolder protects, who can edit AdminSDHolder itself, GPO scheduled tasks, and recently changed certificate templates. Compare each against what you built. In the lab nothing should surprise you; in a real recovery, anything unexplained is persistence that came back with the backup.
+
+> [!NOTE] Portfolio
+> Write this exercise up as a runbook in your own words, with timings from your lab run. "I rehearsed a full AD forest recovery in my lab, here is my runbook" is a very strong interview answer for anyone hiring for infrastructure, security or IR.
 
 ## 6.7 Return the lab to clean-tiered
 
-Phase 6 rebuilt dc01, replaced the forest with a restored copy, and changed dc02 and ws01. Putting
-it all back:
+Phase 6 rebuilt dc01, replaced the forest with a restored copy, and changed dc02 and ws01. Put the whole lab back on the `clean-tiered` snapshot from [Section 5.6](/build/phase-5-services/#56-remote-admin-check-then-the-clean-tiered-snapshot) before Phase 7.
 
-1. Shut down dc01r and the whole lab.
-2. Delete dc01r, its disks and the `lab-recovery` network.
-3. **Swap the original dc01 back:**
-   - undefine the rebuilt one and delete its disk,
-   - move the parked disk back,
-   - `virsh define` the saved XML,
-   - re-register the snapshot with `snapshot-create --redefine`.
+> [!IMPORTANT] Updated 2026-12-14
+> In a lab built from this updated runbook, `clean-tiered` already includes the 2026-12-14 hardening, because those changes now live in Phases 4 and 5. In the **existing** lab it does not: its `clean-tiered` snapshots were taken before the audit fixes, so reverting to them silently undoes every fix. There, revert to the post-fix `clean-hardened` snapshot instead, once it has been taken (the same commands with `clean-hardened` in place of `clean-tiered`), and revert dc01 and dc02 together as always. See [What's next](/next/). This also undoes the 6.1 backup setup inside dc01. The off-VM copy in `/var/lib/libvirt/backups` stays.
 
-   That's why 6.5 saved them.
-4. **Revert all nine VMs to `clean-tiered`**, both DCs included, while everything is off.
-5. Start the lab, then run `repadmin /replsummary` and `dcdiag /e /q`.
+**1. Shut everything down,** the recovery DC included. Run this, then your [Section 5.6](/build/phase-5-services/#56-remote-admin-check-then-the-clean-tiered-snapshot) `shutdown.sh`:
 
-Both DCs come back with new generation IDs and reset invocation IDs. They were reverted
-**together**, so that's expected and harmless: the matched-pair rule from 6.4 in practice. The
-off-VM backup copy in `/var/lib/libvirt/backups` stays.
+**corsair**
 
-## Checkpoint 6
+```bash
+sudo virsh shutdown dc01r
+while sudo virsh domstate dc01r | grep -q running; do sleep 3; done
+```
 
-- A nightly backup is scheduled and a copy exported off the VM.
-- Recycle Bin restore done, with memberships intact.
-- Authoritative restore done in DSRM, with back-links replicated to dc02.
-- The genid revert test passed (events 2170 and 1109) with no USN rollback.
-- dc01 killed, roles seized, metadata and DNS cleaned, dc01 rebuilt.
-- Forest restored into dc01r: SYSVOL authoritative (4602), RID pool raised and invalidated, krbtgt
-  and the DC account reset twice, admin and DSRM passwords reset.
-- Lab reverted to `clean-tiered`.
-- My own forest recovery runbook written, with timings from the lab run.
+Confirm with `sudo virsh list --all` that every VM reads `shut off`.
+
+**2. Delete the recovery VM and its network.**
+
+**corsair**
+
+```bash
+sudo virsh undefine dc01r
+sudo rm /var/lib/libvirt/images/dc01r.qcow2 /var/lib/libvirt/images/dc01r-backup.qcow2
+sudo virsh net-destroy lab-recovery
+sudo virsh net-undefine lab-recovery
+```
+
+**3. Swap the original dc01 back in.** Remove the rebuilt dc01, return the parked disk, and restore its definition and snapshot record from 6.5 step 2:
+
+**corsair: dc01 lists clean-tiered again**
+
+```bash
+sudo virsh undefine dc01 --snapshots-metadata
+sudo rm /var/lib/libvirt/images/dc01.qcow2
+sudo mv /var/lib/libvirt/images/dc01-clean-tiered.qcow2 /var/lib/libvirt/images/dc01.qcow2
+sudo virsh define /var/lib/libvirt/keep/dc01.xml
+sudo virsh snapshot-create --domain dc01 --xmlfile /var/lib/libvirt/keep/dc01-clean-tiered.xml \
+  --redefine
+sudo virsh snapshot-list dc01
+```
+
+**4. Revert all nine VMs.** They are all off, so each revert leaves the VM off:
+
+**corsair**
+
+```bash
+for vm in fw01 dc01 dc02 ca01 fs01 sql01 lnx01; do
+  sudo virsh snapshot-revert --domain "$vm" --snapshotname clean-tiered
+done
+for vm in ws01 ws02; do
+  sudo qemu-img snapshot -a clean-tiered /var/lib/libvirt/images/"$vm".qcow2
+done
+sudo virsh list --all
+```
+
+**5. Start the lab and check it.** Use the Operations start block, then on dc01:
+
+**dc01**
+
+```powershell
+repadmin /replsummary
+dcdiag /e /q
+```
+
+Both DCs come back with new generation IDs from the revert and reset their invocation IDs; since they were reverted together, that is expected and harmless. Once both checks are clean, you can delete the parked files with `sudo rm -r /var/lib/libvirt/keep`.
+
+### Checkpoint 6
+
+- [ ] Nightly backup scheduled and a copy exported off the VM
+- [ ] Recycle Bin restore done, memberships intact
+- [ ] Authoritative restore done in DSRM
+- [ ] genid revert test passed (events 2170 and 1109) with no USN rollback
+- [ ] dc01 killed, roles seized, metadata and DNS cleaned, dc01 rebuilt
+- [ ] Forest restored into dc01r: SYSVOL authoritative (4602), RID pool raised and invalidated
+- [ ] krbtgt and DC account reset twice, admin and DSRM passwords reset
+- [ ] Lab reverted to clean-tiered (6.7)
+- [ ] Forest recovery runbook written

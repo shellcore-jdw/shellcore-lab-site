@@ -132,6 +132,14 @@ Firmware ‣ Status ‣ Check for updates*. A firewall whose GUI every server ca
 shouldn't be that far behind.
 The fix is to snapshot fw01, update, reboot, and recheck routing and the DHCP relay.
 
+## Correction: checksum offload
+
+The first version of this review said the backup didn't contain the checksum-offload setting. It
+does; I had searched the wrong section. Under the interface settings, hardware checksum offload is
+still **enabled**, while segmentation and large-receive offload are disabled. The runbook
+([Section 2.1](/build/phase-2-golden-images/)) disables all three on virtio NICs. Traffic works today,
+but it's drift. The fix: tick **Hardware CRC** under Interfaces > Settings, then reboot fw01.
+
 ## What this review couldn't see
 
 A configuration backup isn't runtime state. Live connection states, the compiled packet-filter

@@ -38,7 +38,7 @@ enableRobotsTXT = true
   weight = 20
 
 [[menus.main]]
-  name = 'Build'
+  name = 'Runbook'
   pageRef = '/build'
   weight = 30
 

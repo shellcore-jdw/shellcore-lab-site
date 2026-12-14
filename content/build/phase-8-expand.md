@@ -1,10 +1,10 @@
 ---
-title: Phase 8. Expand
-description: A child domain, a second forest with a trust, a prebuilt vulnerable lab, and rebuilding everything from code. All optional, all off the critical path.
+title: 'Phase 8. Expand'
+description: A child domain, a second forest with a trust, GOAD, and rebuilding the lab from code. Optional, and off the critical path.
 weight: 100
 sources:
   - title: AD Lab Build Runbook (my own build document)
-    note: Phase 8, sections 8.1–8.4, and the firewall policy in 2.1
+    note: Phase 8, sections 8.1–8.4 (pages 87–90 of the PDF)
   - title: Microsoft Learn, How trust relationships work for forests in Active Directory
     url: https://learn.microsoft.com/en-us/entra/identity/domain-services/concepts-forest-trust
   - title: Microsoft Learn, How to configure a firewall for Active Directory domains and trusts
@@ -19,141 +19,172 @@ sources:
     url: https://developer.hashicorp.com/packer/integrations/hashicorp/qemu
 ---
 
-Phase 8 widens the lab once everything else works. Nothing else depends on it. The
-[audit](/audit/) and the [attack work](/build/phase-7-attack/) both run against the single forest
-I already have. It's for when I want more surface: more domains, more trust paths, or proof that I
-can rebuild the whole thing from code.
+> [!NOTE] Come back to this later
+> Optional, and not on the critical path. Phase 8 widens the lab: a child domain, a second forest with a trust, GOAD, and rebuilding the lab from code. None of it is needed for Phase 9 (auditing) or for the attack document, both of which run against the forest you already have. Come back to any of these when you want more surface to work with.
 
-| Section | Adds | What it teaches |
-|---|---|---|
-| 8.1 | `dev.ad.shellcore.net`, a child domain on `devdc01` | Enterprise vs Domain Admins, the global catalog, and why the domain isn't a security boundary |
-| 8.2 | `partner.internal`, a second forest on `pdc01`, plus a forest trust | Trust types and direction, selective authentication, SID filtering |
-| 8.3 | GOAD | Attack variety on a curated, deliberately vulnerable multi-forest lab |
-| 8.4 | Lab as code | Packer, Ansible and a VM definitions file: rebuild everything unattended |
+## 8.1 Child domain
 
-## 8.1 A child domain
+Create devdc01 from the server base, with a generation ID like every DC:
 
-`devdc01` is cloned from the Server 2025 golden image and put on SERVERS at 10.10.10.50, like every
-other server. Two details carry over from earlier phases:
+**corsair**
 
-- **VM-GenerationID on every DC.** The clone is created with `--metadata genid_enable=yes`, and I
-  check it with `virsh dumpxml devdc01 | grep genid`. VM-GenerationID lets a virtualized DC notice
-  that it was reverted or copied, and protect itself against USN rollback. Without it, a snapshot
-  revert can silently corrupt replication. (See [Operations](/build/operations/).)
-- **DNS points at the parent's DCs** (10.10.10.10 and .11) before promotion, so the new DC can find
-  the forest.
+```bash
+sudo qemu-img create -f qcow2 \
+  -b /var/lib/libvirt/images/base-ws2025.qcow2 -F qcow2 \
+  /var/lib/libvirt/images/devdc01.qcow2
+sudo virt-install \
+  --name devdc01 \
+  --memory 4096 \
+  --vcpus 2 \
+  --cpu host-passthrough \
+  --machine q35 \
+  --metadata genid_enable=yes \
+  --disk path=/var/lib/libvirt/images/devdc01.qcow2,format=qcow2,bus=virtio \
+  --network network=lab-servers,model=virtio \
+  --os-variant win2k25 \
+  --graphics spice \
+  --video virtio \
+  --import \
+  --noautoconsole
+sudo virsh dumpxml devdc01 | grep genid
+virt-viewer --reconnect --wait --connect qemu:///system devdc01
+```
 
-Promotion is one cmdlet, with the parent's Enterprise Admin credential and a prompt for the DSRM
-password:
+Finish first-run setup and set the local Administrator password, then:
+
+**devdc01**
 
 ```powershell
+Rename-Computer -NewName DEVDC01 -Restart
+```
+
+**devdc01 (after the rename reboot)**
+
+```powershell
+New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 10.10.10.50 -PrefixLength 24 `
+  -DefaultGateway 10.10.10.1
+Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 10.10.10.10,10.10.10.11
+Set-TimeZone -Id "Eastern Standard Time"
+Install-WindowsFeature -Name AD-Domain-Services -IncludeManagementTools
 Install-ADDSDomain -NewDomainName "dev" -ParentDomainName "ad.shellcore.net" `
   -DomainType ChildDomain -InstallDns `
   -Credential (Get-Credential "SHELLCORE\Administrator") `
   -SafeModeAdministratorPassword (Read-Host -AsSecureString "DSRM password")
 ```
 
-The result is `dev.ad.shellcore.net`, with an **automatic two-way transitive trust** to the parent.
-Microsoft's trust documentation describes this default: when a child domain is created, a two-way
-transitive trust is created with its parent.
-
-**What to practise here:**
-- **Enterprise Admins vs Domain Admins.** A Domain Admin in `dev` has no rights in the parent. An
-  Enterprise Admin has rights everywhere.
-- **Universal groups and the global catalog.** Universal group membership is stored in the GC, so a
-  GC must be reachable for logons that depend on it.
-- **The child-to-parent attack path.** With the child's krbtgt key and the parent's Enterprise
-  Admins SID, an attacker can forge a ticket that the parent accepts. The trust inside a forest
-  doesn't filter that SID.
-
-> [!IMPORTANT]
-> The lesson of 8.1, in one line: **the domain is not a security boundary; the forest is.** Anyone who
-> fully controls a child domain can take the forest. If two groups really need to be isolated, they need
-> separate forests.
+You now have `dev.ad.shellcore.net` with an automatic two-way transitive trust. Practice: Enterprise Admins vs Domain Admins, universal groups and the global catalog, and the attack path from child to parent, where the child's krbtgt hash plus the parent's Enterprise Admins SID forges cross-domain access (Impacket's `raiseChild` automates it). The lesson: the domain is not a security boundary; the forest is.
 
 ## 8.2 A second forest and a trust
 
-A second forest needs its own network, so this is also a firewall exercise.
-
-**The network.** A fifth libvirt network, `lab-partner`, defined like the others: no IP address on the
-host, so it's a plain switch. It's hot-added to the running firewall:
+**corsair**
 
 ```bash
+printf '<network>\n  <name>lab-partner</name>\n</network>\n' > /tmp/lab-partner.xml
+sudo virsh net-define /tmp/lab-partner.xml
+sudo virsh net-start lab-partner
+sudo virsh net-autostart lab-partner
 sudo virt-xml fw01 --add-device --network network=lab-partner,model=virtio --update
 ```
 
-`--update` adds the NIC to the running VM. Without it, the interface only appears after fw01 reboots.
-In OPNsense the new NIC becomes PARTNER, 10.10.40.1/24.
+The `--update` flag hot-adds the NIC to the running fw01; without it the interface only appears after a reboot. In OPNsense assign the new `vtnet5` as PARTNER (vtnet4 is now MGMT), 10.10.40.1/24. Add pass rules both ways between PARTNER and SERVERS, and on the SERVERS tab place the `SERVERS net -> PARTNER net` pass **above** the `Block SERVERS -> RFC1918` rule from [Section 2.1](/build/phase-2-golden-images/#21-server-2025-base-image), or that block drops the trust traffic (10.10.40.0/24 is inside RFC1918).
 
-**The firewall catch.** PARTNER is inside RFC 1918, and every segment's rules end with *block
-RFC 1918, then pass to the internet* (see [Phase 1](/build/phase-1-network/)). So trust traffic is
-blocked unless the **SERVERS → PARTNER pass rule sits above the RFC 1918 block** on the SERVERS tab.
-OPNsense evaluates rules top to bottom and stops at the first match, so rule order matters as much
-as the rules themselves.
+> [!WARNING] Lab drift (2026-12-14)
+> fw01 doesn't have the `Block SERVERS -> RFC1918` rule or the `RFC1918` alias yet: the
+> [firewall review](/firewall/) found them missing on SERVERS, CLIENTS and MGMT. Add them as in
+> Section 2.1 first, then place the PARTNER pass above the block as described here.
 
-**The forest.** `pdc01` goes on PARTNER at 10.10.40.10 and is promoted as a new forest,
-`partner.internal` (NetBIOS `PARTNER`), pointing at itself for DNS.
+Then build pdc01 on the new segment:
 
-**Name resolution both ways.** Each forest gets a conditional forwarder for the other, replicated to
-its whole forest:
+**corsair**
+
+```bash
+sudo qemu-img create -f qcow2 \
+  -b /var/lib/libvirt/images/base-ws2025.qcow2 -F qcow2 \
+  /var/lib/libvirt/images/pdc01.qcow2
+sudo virt-install \
+  --name pdc01 \
+  --memory 4096 \
+  --vcpus 2 \
+  --cpu host-passthrough \
+  --machine q35 \
+  --metadata genid_enable=yes \
+  --disk path=/var/lib/libvirt/images/pdc01.qcow2,format=qcow2,bus=virtio \
+  --network network=lab-partner,model=virtio \
+  --os-variant win2k25 \
+  --graphics spice \
+  --video virtio \
+  --import \
+  --noautoconsole
+sudo virsh dumpxml pdc01 | grep genid
+virt-viewer --reconnect --wait --connect qemu:///system pdc01
+```
+
+Finish first-run setup and set the local Administrator password, then create the `partner.internal` forest (NetBIOS PARTNER):
+
+**pdc01**
 
 ```powershell
-# dc01
+Rename-Computer -NewName PDC01 -Restart
+```
+
+**pdc01 (after the rename reboot)**
+
+```powershell
+New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 10.10.40.10 -PrefixLength 24 `
+  -DefaultGateway 10.10.40.1
+Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 127.0.0.1
+Set-TimeZone -Id "Eastern Standard Time"
+Install-WindowsFeature -Name AD-Domain-Services -IncludeManagementTools
+Install-ADDSForest -DomainName "partner.internal" -DomainNetbiosName "PARTNER" -InstallDns `
+  -SafeModeAdministratorPassword (Read-Host -AsSecureString "DSRM password")
+```
+
+After the promotion reboot, make each forest resolve the other:
+
+**dc01**
+
+```powershell
 Add-DnsServerConditionalForwarderZone -Name "partner.internal" -MasterServers 10.10.40.10 `
   -ReplicationScope Forest
-# pdc01
+```
+
+**pdc01**
+
+```powershell
 Add-DnsServerConditionalForwarderZone -Name "ad.shellcore.net" `
   -MasterServers 10.10.10.10,10.10.10.11 -ReplicationScope Forest
 ```
 
-**The trust.** It's created in *Active Directory Domains and Trusts* as a **two-way forest trust**,
-first with forest-wide authentication, then again with **selective authentication**. The point is
-to see the difference:
+Create the trust in **Active Directory Domains and Trusts**: Properties > Trusts > New Trust, forest trust, two-way, first with forest-wide and then with **selective authentication**. Study SID filtering.
 
-- **Forest-wide:** any user in the trusted forest can authenticate to any resource in the trusting
-  forest that grants them access.
-- **Selective:** users from the other forest must also be explicitly granted *Allowed to authenticate*
-  on each computer they use. Far less exposure, far more admin work.
-- **SID filtering:** the trust strips SIDs from foreign domains out of incoming tickets. That's what
-  stops the 8.1 child-to-parent trick across a *forest* trust.
+To enumerate and attack the trust from Debian, give the attacker a path to PARTNER first: it has none from Section 7.1 (in the [companion document](/build/phase-7-attack/)), whose lab NIC only routes SERVERS and CLIENTS and whose ATTACK rules only allow those two. Add both:
 
-**Giving the attacker a path.** The ATTACK rules from [Phase 1](/build/phase-1-network/) only reach
-SERVERS and CLIENTS. To enumerate and attack the trust, the attacker needs:
-1. a pass rule ATTACK → PARTNER on fw01, above ATTACK's catch-all block;
-2. a static route on the attacker (`10.10.40.0/24 via 10.10.99.1`), made persistent next to its other
-   lab routes;
-3. a hosts entry for `pdc01.partner.internal`. The attacker resolves through `/etc/hosts`, which
-   has no SRV records, so the partner forest has to be added by hand.
+- On fw01, a pass rule `ATTACK net -> PARTNER net`, above ATTACK's catch-all block.
+
+- On the attacker, a static route for the new segment (persist it in the `/etc/network/interfaces.d/lab` stanza from 7.1):
+
+**attacker**
+
+```bash
+sudo ip route add 10.10.40.0/24 via 10.10.99.1
+# persistent form, add next to the 7.1 routes:
+#   up ip route add 10.10.40.0/24 via 10.10.99.1
+# resolve the partner forest too (no SRV records over /etc/hosts), append to /etc/hosts:
+#   10.10.40.10  pdc01.partner.internal pdc01 partner.internal
+```
 
 ## 8.3 GOAD
 
-[GOAD](https://github.com/Orange-Cyberdefense/GOAD) (Game of Active Directory) from Orange Cyberdefense
-is a prebuilt, deliberately vulnerable multi-domain, multi-forest lab, provisioned with Ansible (and
-Vagrant or Terraform, depending on the provider).
-
-The runbook's advice is to build it **after** my own lab, and on a different host with more RAM
-(mikanko, with 92 GB), not corsair. GOAD is great for attack variety, but it builds itself. I learn
-much less administration from it than from building AD by hand, and that administration is half the
-point of this project. It's also its own project, not part of this lab: separate forests, separate VMs,
-separate snapshots.
+Game of Active Directory from Orange Cyberdefense is a prebuilt, deliberately vulnerable multi-domain, multi-forest lab, provisioned with Ansible. Build it **after** your own lab: it is great for attack variety, but because it is automated you learn far less administration. Check the project documentation for the providers the current release supports. A second machine on the home network with plenty of RAM is a good home for it, separate from corsair.
 
 ## 8.4 Lab as code
 
-Once I can build everything by hand, the last step is to rebuild it from code and publish the repo:
+Once you can build everything by hand, rebuild it from code and publish the repository on GitHub, with write-ups on shellcore.net:
 
-| Layer | Tool | What it replaces |
-|---|---|---|
-| Golden images | **Packer** (QEMU builder) with an `autounattend.xml` | Phase 2's manual install, virtio drivers, updates and Sysprep |
-| VMs | A Makefile or shell script running `virt-install --import` from a definitions file | Phase 2.3's one-by-one cloning |
-| Domain | **Ansible** with the `microsoft.ad` collection (`microsoft.ad.domain`, `microsoft.ad.domain_controller`, `microsoft.ad.user`, `microsoft.ad.group`) and `ansible.windows`, over WinRM | Phases 3–4: promoting DCs, OUs, users, groups, GPO structure |
+- **Packer** (QEMU builder) with an `autounattend.xml` to build the golden images unattended, including virtio drivers and Sysprep.
 
-Doing it by hand first is deliberate. Automating something I've never built gives a lab I can't
-debug. Automating something I've built and broken gives a lab I can rebuild in an afternoon.
+- **Ansible** with the `microsoft.ad` collection (`microsoft.ad.domain`, `microsoft.ad.domain_controller`, `microsoft.ad.user`, `microsoft.ad.group`) and `ansible.windows` over WinRM to promote DCs and create the OU, user and GPO structure.
 
-A rebuildable AD lab, with recovery runbooks and attack write-ups, is a portfolio piece for
-infrastructure, security engineering and offensive roles at the same time. That's also why this
-site exists.
+- A `Makefile` or shell script that runs `virt-install --import` for each VM from a definitions file.
 
-## Status
-
-None of Phase 8 is built yet. It's listed on [What's next](/next/).
+A rebuildable AD lab with recovery runbooks and attack write-ups is a portfolio piece for infrastructure, security engineering and offensive roles at the same time.
