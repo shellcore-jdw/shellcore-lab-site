@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""UI tests for the site preview. Run: SCRATCH=<scratch dir> python3 -I scripts/ui/uitest.py scripts/ui <shots dir> [pages.json]
+(needs the local preview server on 127.0.0.1:1313 and chromium-headless)"""
+import json, sys, time
+sys.path.insert(0, sys.argv[1])
+from cdp import Browser
+
+S = sys.argv[2]
+b = Browser()
+ok = lambda c, m: print(('PASS ' if c else 'FAIL ') + m)
+try:
+    # every page: no JS errors, no horizontal overflow at phone width, no layout escaping
+    pages = json.loads(open(sys.argv[3]).read()) if len(sys.argv) > 3 else ['/']
+    for w, h, mob in ((1440, 900, False), (390, 844, True)):
+        b.viewport(w, h, mob)
+        bad = []
+        for p in pages:
+            b.go(p)
+            errs = b.errors()
+            ov = b.js('document.documentElement.scrollWidth - document.documentElement.clientWidth')
+            if errs or ov > 1:
+                bad.append((p, ov, errs[:2]))
+        ok(not bad, f'{len(pages)} pages at {w}px: no JS errors, no sideways page scroll' + (f' -> {bad[:5]}' if bad else ''))
+
+    # desktop: page does not jump on load; sidebar shows current page
+    b.viewport(1100, 900)
+    b.go('/build/appendix-d-progress-tracker/')
+    ok(b.js('window.scrollY') == 0, 'page not scrolled on load (sidebar keeps current item in view by itself)')
+    ok(b.js('(()=>{const s=document.querySelector("#sidebar"),a=s.querySelector("[aria-current=page]");'
+            'const r=a.getBoundingClientRect(),q=s.getBoundingClientRect();return r.top>=q.top&&r.bottom<=q.bottom})()'),
+       'current page visible in the sidebar')
+
+    # theme toggle cycles auto -> light -> dark -> auto and persists
+    b.viewport(1440, 900); b.scheme('light')
+    b.go('/build/phase-6-recovery/')
+    seq = []
+    for _ in range(3):
+        b.click('[data-theme-toggle]')
+        seq.append((b.js('document.documentElement.dataset.theme || "auto"'),
+                    b.js('getComputedStyle(document.body).backgroundColor')))
+    ok([s[0] for s in seq] == ['light', 'dark', 'auto'], f'theme toggle cycles: {seq}')
+    b.click('[data-theme-toggle]'); b.click('[data-theme-toggle]')  # -> dark
+    b.go('/lab/')
+    ok(b.js('document.documentElement.dataset.theme') == 'dark', 'dark theme persists across pages')
+    b.shot(f'{S}/ui-dark-lab.png')
+    b.js('document.querySelector("[data-set-theme=auto]").click()')
+    ok(b.js('!document.documentElement.dataset.theme && !localStorage.getItem("theme")'), 'footer "Auto" resets theme')
+
+    # outline scroll-spy
+    b.go('/build/phase-6-recovery/')
+    b.js('document.getElementById(document.querySelectorAll(".prose h2[id]")[3].id).scrollIntoView()')
+    time.sleep(0.6); b.drain(0.2)
+    cur = b.js('(document.querySelector("[data-toc] a[aria-current]")||{}).textContent')
+    want = b.js('document.querySelectorAll(".prose h2[id]")[3].textContent.replace(/#$/,"")')
+    ok(cur and cur.strip() == want.strip(), f'outline highlights section being read: {cur!r} vs {want!r}')
+
+    # copy button
+    b.cmd('Browser.grantPermissions', permissions=['clipboardReadWrite', 'clipboardSanitizedWrite'], origin='http://127.0.0.1:1313')
+    b.go('/build/phase-6-recovery/')
+    b.js('window.scrollTo(0,0)')
+    b.click('figure.code .copy')
+    clip = b.js('navigator.clipboard.readText()')
+    want = b.js('document.querySelector("figure.code pre").innerText.replace(/\\n$/,"")')
+    ok(clip == want, f'copy button copies the code ({len(clip or "")} chars)')
+    ok(b.js('document.querySelector("figure.code .copy span").textContent') == 'Copied', 'copy button says Copied')
+
+    # search via "/" key
+    b.go('/lab/')
+    b.key('/', 'Slash', '/', kc=191)
+    ok(b.js('document.querySelector("dialog.search").open'), '"/" opens search')
+    b.type('krbtgt')
+    time.sleep(0.5)
+    res = b.js('[...document.querySelectorAll(".sr")].map(a=>a.querySelector(".sr-title").textContent)')
+    ok(res and 'krbtgt' in res[0].lower(), f'search "krbtgt" first result: {res[:3]}')
+    b.shot(f'{S}/ui-search.png')
+    b.key('ArrowDown', kc=40)
+    ok(b.js('document.querySelectorAll(".sr")[1].getAttribute("aria-selected")') == 'true', 'arrow down moves selection')
+    b.key('Escape', kc=27)
+    ok(not b.js('document.querySelector("dialog.search").open'), 'Esc closes search')
+    b.key('k', 'KeyK', mods=2, kc=75)
+    ok(b.js('document.querySelector("dialog.search").open'), 'Ctrl+K opens search')
+    b.type('usn rollback'); time.sleep(0.4)
+    b.key('Enter', text='\r', kc=13); time.sleep(1.0); b.drain(0.5)
+    ok('phase-6' in b.js('location.pathname') and b.js('location.hash'), f'Enter opens result: {b.js("location.pathname+location.hash")}')
+
+    # phone: drawer
+    b.viewport(390, 844, True)
+    b.go('/build/phase-4-policy/')
+    ok(b.js('!document.querySelector(".nav-toggle").hidden'), 'menu button visible on phone')
+    ok(b.js('getComputedStyle(document.querySelector("#sidebar")).visibility') == 'hidden', 'sidebar hidden on phone')
+    b.click('.nav-toggle'); time.sleep(0.4)
+    ok(b.js('document.body.classList.contains("nav-open") && getComputedStyle(document.querySelector("#sidebar")).visibility=="visible"'), 'menu opens the drawer')
+    b.shot(f'{S}/ui-phone-drawer.png')
+    b.key('Escape', kc=27); time.sleep(0.3)
+    ok(b.js('!document.body.classList.contains("nav-open")'), 'Esc closes the drawer')
+    b.click('.toc-inline summary'); time.sleep(0.2)
+    ok(b.js('document.querySelector(".toc-inline").open'), 'inline outline opens on phone')
+    b.shot(f'{S}/ui-phone-toc.png')
+
+    # footer
+    b.viewport(1440, 900)
+    b.go('/lessons/')
+    b.js('window.scrollTo(0, document.documentElement.scrollHeight)'); time.sleep(0.3)
+    b.shot(f'{S}/ui-footer.png')
+    b.viewport(390, 844, True); b.go('/lessons/')
+    b.js('window.scrollTo(0, document.documentElement.scrollHeight)'); time.sleep(0.3)
+    b.shot(f'{S}/ui-footer-phone.png')
+    b.viewport(390, 844, True); b.go('/')
+    b.shot(f'{S}/ui-home-phone.png', full=True)
+    print('leftover errors:', b.errors())
+finally:
+    b.close()
