@@ -26,7 +26,11 @@
 {{- end }}{{ end }}
 <meta name="theme-color" content="#0a0e14">
 <link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
+{{- $ti := resources.Get "js/theme-init.js" | minify | resources.Fingerprint "sha256" }}
+<script src="{{ $ti.RelPermalink }}" integrity="{{ $ti.Data.Integrity }}"></script>
 <link rel="preload" as="font" type="font/woff2" href="{{ "fonts/inter-roman.woff2" | relURL }}" crossorigin>
+{{- $ti := resources.Get "js/theme-init.js" | minify | resources.Fingerprint "sha256" }}
+<script src="{{ $ti.RelPermalink }}" integrity="{{ $ti.Data.Integrity }}"></script>
 <link rel="preload" as="font" type="font/woff2" href="{{ "fonts/jetbrains-mono-roman.woff2" | relURL }}" crossorigin>
 {{- $css := slice (resources.Get "css/fonts.css") (resources.Get "css/site.css") (resources.Get "css/chroma.css") | resources.Concat "css/bundle.css" | resources.Minify | resources.Fingerprint "sha256" }}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">

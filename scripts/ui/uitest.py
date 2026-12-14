@@ -127,6 +127,23 @@ try:
     ok(b.js('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'no sideways page scroll with wrap on')
     b.shot(f'{S}/ui-phone-wrap.png')
     b.js('localStorage.removeItem("codewrap")')
+    # light mode: optional, remembered, dark stays the default
+    b.viewport(1440, 900); b.js('localStorage.clear()'); b.go('/findings/')
+    ok(b.js('document.documentElement.dataset.theme') in (None, ''), 'dark is the default')
+    b.js('document.querySelector("#sidebar [data-theme-toggle]").click()')
+    ok(b.js('getComputedStyle(document.body).backgroundColor') == 'rgb(247, 248, 251)', 'Light mode button switches to light')
+    b.go('/lab/')
+    ok(b.js('document.documentElement.dataset.theme') == 'light', 'light mode remembered on the next page')
+    b.shot(f'{S}/ui-light-lab.png')
+    b.go('/build/phase-6-recovery/'); b.shot(f'{S}/ui-light-doc.png')
+    b.js('document.querySelector("#sidebar [data-theme-toggle]").click()')
+    ok(b.js('getComputedStyle(document.body).backgroundColor') == 'rgb(5, 7, 15)', 'Dark mode button switches back')
+    b.js('localStorage.clear()')
+    # home diagram: every segment links to its page
+    b.go('/')
+    hrefs = b.js('[...document.querySelectorAll(".hero-map a.dg-node")].map(a=>a.getAttribute("href"))')
+    ok(hrefs == ['/firewall/', '/build/phase-5-services/', '/lab/#networks', '/audit/', '/build/phase-7-attack/'], f'diagram segments link to pages: {hrefs}')
+    ok(b.js('(()=>{const h=document.querySelector(".intro-title");return Math.round(h.getBoundingClientRect().height/parseFloat(getComputedStyle(h).lineHeight))})()') == 2, 'hero headline on two lines')
     print('leftover errors:', b.errors())
 finally:
     b.close()

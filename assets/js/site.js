@@ -3,6 +3,24 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const root = document.documentElement;
 
+/* ---------- optional light mode (dark is the default), remembered in this browser ---------- */
+const syncTheme = () => {
+  const light = root.dataset.theme === 'light';
+  $$('[data-theme-toggle]').forEach(b => {
+    b.setAttribute('aria-pressed', String(light));
+    const label = light ? 'Dark mode' : 'Light mode';
+    const t = b.querySelector('span'); if (t) t.textContent = label;
+    if (b.hasAttribute('aria-label')) b.setAttribute('aria-label', label);
+  });
+};
+$$('[data-theme-toggle]').forEach(b => b.addEventListener('click', () => {
+  const light = root.dataset.theme !== 'light';
+  if (light) root.dataset.theme = 'light'; else delete root.dataset.theme;
+  try { light ? localStorage.setItem('theme', 'light') : localStorage.removeItem('theme'); } catch (e) {}
+  syncTheme();
+}));
+syncTheme();
+
 /* ---------- sidebar drawer (small screens) ---------- */
 const sidebar = $('#sidebar');
 const navToggle = $('.nav-toggle');
@@ -40,6 +58,11 @@ if (sidebar && navToggle) {
 }
 
 /* ---------- "On this page": highlight the section being read ---------- */
+const tocBox = $('.toc-sticky');
+if (tocBox) {
+  const more = () => tocBox.classList.toggle('more', tocBox.scrollTop + tocBox.clientHeight < tocBox.scrollHeight - 4);
+  more(); tocBox.addEventListener('scroll', more, { passive: true }); window.addEventListener('resize', more);
+}
 const tocLinks = $$('[data-toc] a');
 if (tocLinks.length && 'IntersectionObserver' in window) {
   const byId = new Map(tocLinks.map(a => [decodeURIComponent(a.hash.slice(1)), a]));
@@ -135,7 +158,10 @@ if (dlg) {
     items[sel].setAttribute('aria-selected', 'true'); items[sel].scrollIntoView({ block: 'nearest' });
     input.setAttribute('aria-activedescendant', items[sel].id);
   }
+  let slashAt = 0;
   const open = () => { if (!dlg.open) { dlg.showModal(); load().then(render); input.select(); } };
+  // Some automation sends the '/' character separately after the key press; drop it if it lands right after opening.
+  input.addEventListener('beforeinput', e => { if (e.data === '/' && Date.now() - slashAt < 250) e.preventDefault(); });
   const close = () => dlg.open && dlg.close();
   input.addEventListener('input', () => (index ? render() : load().then(render)));
   input.addEventListener('keydown', e => {
@@ -151,7 +177,7 @@ if (dlg) {
   document.addEventListener('keydown', e => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
     if ((e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) || (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey))) {
-      e.preventDefault(); open();
+      e.preventDefault(); if (e.key === '/') slashAt = Date.now(); open();
     }
   });
 }

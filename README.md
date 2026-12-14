@@ -1,4 +1,4 @@
-# corsair.shellcore.net lab site
+# corsair: lab site
 
 A portfolio write-up of an Active Directory homelab: the design, the build, a read-only AI-assisted
 audit, and the fixes. Built with [Hugo](https://gohugo.io/) and hosted on Cloudflare Pages.

@@ -1,4 +1,4 @@
-/* corsair.shellcore.net. One design family with shellcore.net and mikanko.shellcore.net:
+/* corsair. One design family with shellcore.net and mikanko.shellcore.net:
    the same tokens (--sc-*), dark palette, dot-grid background, Inter for text and JetBrains Mono for
    headings, navigation, labels and code. Plain CSS, no framework, nothing loaded from other servers.
    Layout follows mikanko: a fixed rail on the left, the article, and "On this page" on the right.
@@ -53,6 +53,30 @@
   --rail-w: 248px; --toc-w: 15rem; --measure: 44rem; --wide: 56rem; --topbar-h: 56px;
   color-scheme: dark;
 }
+
+/* ---------------------------------------------------------------- light theme (optional; dark is the default) */
+:root[data-theme="light"] {
+  --sc-bg: #f7f8fb; --sc-bg-raised: #ffffff; --sc-surface: #f1f4f8; --sc-surface-hover: #e8edf4; --sc-surface-strong: #d9e1eb;
+  --sc-code-bg: #f6f8fb; --sc-code-text: #1f2937;
+  --sc-text-strong: #0b1220; --sc-text: #1e293b; --sc-text-muted: #3f4c5f; --sc-text-dim: #4b5869; --sc-text-faint: #5f6b7c;
+  --sc-chip-text: #0c4a6e; --sc-accent: #0369a1; --sc-accent-2: #075985; --sc-accent-wash: rgb(3 105 161 / 0.07);
+  --sc-border: rgb(15 23 42 / 0.12); --sc-border-strong: rgb(15 23 42 / 0.24); --sc-line: #e2e8f0;
+  --sc-warn: #a15c07; --sc-ok: #047857; --sc-bad: #be123c; --sc-violet: #6d28d9; --t2: #1d4ed8;
+  --shadow-lg: 0 24px 64px rgb(15 23 42 / .18);
+  color-scheme: light;
+}
+:root[data-theme="light"] body { background-image: radial-gradient(ellipse 1100px 520px at 50% -180px, rgb(3 105 161 / 0.06), transparent 70%); }
+:root[data-theme="light"] body::before { background-image: radial-gradient(rgb(15 23 42 / 0.07) 1px, transparent 1.25px); }
+:root[data-theme="light"] :is(.hero-map, figure.diagram, .specs, .author-card) { background: #fff; }
+:root[data-theme="light"] .tracker-bar { background: rgb(255 255 255 / .94); }
+:root[data-theme="light"] dialog.search { background: #fff; }
+:root[data-theme="light"] .topbar { background: rgb(255 255 255 / .9); }
+:root[data-theme="light"] .site-footer { background-image: linear-gradient(to bottom, rgb(241 244 248 / .5), rgb(241 244 248 / .9)); }
+:root[data-theme="light"] .btn-primary { color: #fff; background: #0b1220; border-color: #0b1220; box-shadow: none; }
+:root[data-theme="light"] .btn-primary:hover { color: #fff; background: #1e293b; border-color: #1e293b; }
+:root[data-theme="light"] .mark::before { box-shadow: none; }
+:root[data-theme="light"] .dg .fw { fill: rgb(3 105 161 / .08); }
+:root[data-theme="light"] .scrim { background: rgb(15 23 42 / .35); }
 
 /* ---------------------------------------------------------------- base */
 *, *::before, *::after { box-sizing: border-box; }
@@ -137,6 +161,14 @@ kbd { padding: 1px 5px; font: 600 10.5px var(--font-mono); letter-spacing: .04em
 .nav-group li a:hover { color: var(--fg-strong); background: var(--accent-bg); }
 .nav-group li a[aria-current="page"] { color: var(--fg-strong); background: var(--accent-bg); box-shadow: inset 2px 0 var(--accent); }
 .rail > .note { margin: auto 0 0; padding: 20px 10px 0; font-size: 12px; line-height: 1.6; color: var(--faint); }
+.theme-btn { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; font: 500 12px var(--font-mono); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: var(--sc-radius); cursor: pointer; }
+.theme-btn:hover { color: var(--fg-strong); border-color: var(--line-strong); }
+.theme-btn .icon { width: 15px; height: 15px; }
+.rail .theme-btn { margin: 16px 10px 0; align-self: flex-start; }
+.topbar .theme-btn { width: 36px; height: 36px; padding: 0; justify-content: center; }
+.topbar .theme-btn span { display: none; }
+.theme-btn .i-sun, :root[data-theme="light"] .theme-btn .i-moon { display: none; }
+:root[data-theme="light"] .theme-btn .i-sun { display: inline-flex; }
 .scrim { position: fixed; inset: 0; z-index: 45; background: rgb(2 4 10 / .6); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
 
 /* ---------------------------------------------------------------- page frame */
@@ -160,7 +192,8 @@ kbd { padding: 1px 5px; font: 600 10.5px var(--font-mono); letter-spacing: .04em
 .page-meta span { display: inline-flex; align-items: center; gap: 6px; }
 
 /* "On this page": numbered, mono, with a section count (as on mikanko) */
-.toc-sticky { position: sticky; top: 40px; max-height: calc(100vh - 64px); overflow-y: auto; scrollbar-width: thin; }
+.toc-sticky { position: sticky; top: 40px; max-height: calc(100vh - 64px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.toc-sticky.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); }
 .toc-title, .toc-inline summary { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; font: 600 12px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 .toc-count { font-weight: 500; letter-spacing: .04em; text-transform: none; color: var(--faint); }
 :is([data-toc], .toc-inline) ul { list-style: none; margin: 0; padding: 0; }
@@ -290,10 +323,12 @@ figure.code.overflows:not(.wrapped) pre { -webkit-mask-image: linear-gradient(to
 .intro-title { margin: 0 0 18px; font-size: clamp(34px, 18px + 2.2vw, 50px); font-weight: 680; line-height: 1.06; letter-spacing: -0.035em; text-wrap: balance; }
 .intro-sub { max-width: 52ch; margin: 0 0 26px; font-size: clamp(18px, 16px + .35vw, 20px); line-height: 1.55; color: var(--fg-soft); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
-.byline { display: inline-flex; align-items: center; gap: 12px; padding: 6px 14px 6px 6px; border: 1px solid var(--line); border-radius: 999px; font: 13px/1.35 var(--font-mono); color: var(--fg-soft); text-decoration: none; transition: border-color .16s, background .16s; }
+.byline { display: inline-flex; align-items: center; gap: 12px; padding: 6px 18px 6px 6px; border: 1px solid var(--line); border-radius: 999px; font: 13px/1.35 var(--font-mono); color: var(--fg-soft); text-decoration: none; transition: border-color .16s, background .16s; }
 .byline:hover { color: var(--fg); background: var(--accent-bg); border-color: var(--line-strong); }
 .byline strong { color: var(--fg-strong); }
 .byline-sub { display: block; font-size: 12px; color: var(--faint); }
+.byline-link { color: var(--accent); white-space: nowrap; }
+.byline:hover .byline-link { color: var(--accent-strong); }
 .avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: 50% 30%; filter: saturate(.7) contrast(1.05) brightness(.92); }
 .hero-map { margin: 0; padding: 18px 20px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: rgb(11 16 26 / .55); }
 .hero-map .label { margin-bottom: 10px; font-size: 11px; }
@@ -409,7 +444,12 @@ figure.diagram { margin: 20px 0 26px; padding: 20px; border: 1px solid var(--lin
 .dg .arrowhead { fill: var(--accent); }
 .dg text { fill: var(--fg); }
 .dg .h { font: 700 18px var(--font-mono); fill: var(--fg-strong); }
-.dg .s { font-size: 14px; fill: var(--fg-soft); }
+.dg .s { font-size: 15px; fill: var(--fg-soft); }
+.dg-node { cursor: pointer; }
+.dg-node .box, .dg-node .fw { transition: stroke .16s, fill .16s; }
+.dg-node:hover .box, .dg-node:focus-visible .box { stroke: var(--accent); fill: var(--sc-surface-hover); }
+.dg-node:hover .fw, .dg-node:focus-visible .fw { fill: rgb(56 189 248 / .18); }
+.dg-node:focus-visible { outline: none; }
 .dg .n { font-family: var(--font-mono); font-size: 14.5px; fill: var(--fg); }
 .dg .n.small { font-size: 13.5px; fill: var(--fg-soft); }
 .dg .strong { font-weight: 650; fill: var(--fg-strong); }
@@ -418,7 +458,7 @@ figure.diagram { margin: 20px 0 26px; padding: 20px; border: 1px solid var(--lin
 .dg .step.accent { fill: var(--accent); }
 .dg .t0 { fill: var(--sc-bad); } .dg .t1 { fill: var(--sc-warn); } .dg .t2 { fill: var(--t2); }
 .dg .tag { font: 700 12px var(--font-mono); fill: var(--sc-accent-ink); }
-.dg .legend text:not(.tag) { font: 12.5px var(--font-mono); fill: var(--fg-soft); }
+.dg .legend text:not(.tag) { font: 14px var(--font-mono); fill: var(--fg-soft); }
 
 /* ---------------------------------------------------------------- progress tracker, 404 */
 .tracker-bar { position: sticky; top: 16px; z-index: 5; margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: rgb(11 16 26 / .92); -webkit-backdrop-filter: var(--sc-blur); backdrop-filter: var(--sc-blur); }
@@ -518,4 +558,12 @@ figure.diagram { margin: 20px 0 26px; padding: 20px; border: 1px solid var(--lin
   .topbar-tools { gap: 6px; }
   .sections-btn { padding: 0 9px; font-size: 12px; }
 }
-@media (max-width: 359px) { .topbar .mark-rest { display: none; } }
+
+/* Hero headline: two lines ("An Active Directory lab:" / "built, audited, fixed."), sized to its column. */
+.hero-text { container-type: inline-size; }
+.intro-title { font-size: min(50px, calc(100cqi / 11)); text-wrap: initial; }
+@media (max-width: 480px) {
+  .byline-sep { display: none; }
+  .byline-link { display: block; margin-top: 2px; }
+}
+:root[data-theme="light"] .dg .tag { fill: #fff; }

@@ -1,7 +1,7 @@
 # Hugo config. Docs: https://gohugo.io/configuration/
 baseURL = 'https://shellcore-lab-site.pages.dev/'   # production URL: canonical links, sitemap, RSS. Change when a custom domain is added.
 locale = 'en'
-title = 'corsair.shellcore.net: an AD lab, built, audited and fixed'
+title = 'corsair: an AD lab, built, audited and fixed'
 
 # No taxonomies. RSS is produced for the log only (content/log/_index.md sets its outputs).
 disableKinds = ['taxonomy', 'term']
@@ -25,7 +25,7 @@ enableGitInfo = true         # page 'Last updated' dates come from git history
   min = '0.171.2'   # also enforced with a clear error in layouts/baseof.html
 
 [params]
-  shortTitle = 'corsair.shellcore.net'
+  shortTitle = 'corsair'
   tagline = 'An Active Directory lab: built, audited, fixed'
   description = 'A homelab Active Directory build with tiered admin, an AI-assisted read-only audit, and the fixes that followed.'
   repo = 'https://github.com/shellcore-jdw/shellcore-lab-site'
@@ -100,7 +100,7 @@ enableGitInfo = true         # page 'Last updated' dates come from git history
 [[params.sidebar]]
   id = 'audit'
   title = 'The audit'
-  pages = ['/audit', '/findings', '/fixes', '/lessons', '/firewall', '/next']
+  pages = ['/audit', '/prompt', '/findings', '/fixes', '/lessons', '/firewall', '/next']
 [[params.sidebar]]
   id = 'log'
   title = 'Log'

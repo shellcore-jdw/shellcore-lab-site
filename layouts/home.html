@@ -5,8 +5,8 @@
 <div class="home">
 <section class="hero" aria-labelledby="hero-h">
   <div class="hero-text">
-    <p class="label">{{ site.Params.kicker }}</p>
-    <h1 id="hero-h" class="intro-title">{{ site.Params.tagline }}.</h1>
+    <p class="label">Homelab · Tiered AD · Nightly AI audit</p>
+    <h1 id="hero-h" class="intro-title">{{ replace (replace site.Params.tagline "Active Directory" "Active&nbsp;Directory") ": " ":<br>" | safeHTML }}.</h1>
     <p class="intro-sub">{{ .Description }}</p>
     <div class="hero-actions">
       <a class="btn btn-primary" href="{{ (index $runbook.pages 0).RelPermalink }}">Read the runbook <span aria-hidden="true">→</span></a>
@@ -14,7 +14,7 @@
     </div>
     <a class="byline" href="{{ "/about/" | relURL }}">
       <img class="avatar" src="{{ site.Params.author.photo | relURL }}" width="600" height="600" alt="">
-      <span>Built by <strong>{{ site.Params.author.handle }}</strong><span class="byline-sub">Systems and security engineer. About me →</span></span>
+      <span>Built by <strong>{{ site.Params.author.handle }}</strong><span class="byline-sub">Systems and security engineer<span class="byline-sep"> · </span><span class="byline-link">About me →</span></span></span>
     </a>
   </div>
   <figure class="hero-map">
