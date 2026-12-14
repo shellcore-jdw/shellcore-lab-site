@@ -1,5 +1,6 @@
 ---
 title: The runbook
+linkTitle: 'Overview'
 description: The full build, administration, recovery and attack runbook for the lab, kept up to date with the lab as it is now.
 sources:
   - title: AD Lab Build Runbook (my own build document)

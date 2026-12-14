@@ -1,5 +1,6 @@
 ---
 title: 'Appendix D. Progress tracker'
+linkTitle: 'D. Progress tracker'
 description: Every milestone in the build, as a checklist.
 weight: 160
 toc: false

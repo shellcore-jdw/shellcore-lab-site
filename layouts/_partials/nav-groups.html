@@ -1,0 +1,18 @@
+{{- /* Returns the sidebar as a slice of groups: dict id title pages(slice of Page). Cached per build. */ -}}
+{{- $groups := slice }}
+{{- range site.Params.sidebar }}
+  {{- $pages := slice }}
+  {{- with .section }}
+    {{- with site.GetPage . }}
+      {{- $pages = $pages | append . }}
+      {{- $kids := .RegularPages.ByWeight }}
+      {{- if eq .Params.order "date" }}{{ $kids = .RegularPages.ByDate.Reverse }}{{ end }}
+      {{- range $kids }}{{ $pages = $pages | append . }}{{ end }}
+    {{- end }}
+  {{- end }}
+  {{- range .pages }}
+    {{- with site.GetPage . }}{{ $pages = $pages | append . }}{{ end }}
+  {{- end }}
+  {{- $groups = $groups | append (dict "id" .id "title" .title "pages" $pages) }}
+{{- end }}
+{{- return $groups }}

@@ -1,5 +1,6 @@
 ---
 title: Phase 3. Build the forest
+linkTitle: '3. Build the forest'
 description: dc01 and dc02 with DNS, time, the Recycle Bin, the OU skeleton, DHCP with failover through the fw01 relay, and the first two workstations joined.
 weight: 50
 sources:
@@ -30,9 +31,7 @@ ID**. When a DC's VM is reverted to a snapshot, the hypervisor changes this ID, 
 DC protects the domain from **USN rollback** (a reverted DC replaying stale changes). Without it,
 reverting one DC on its own can silently corrupt replication. Every DC in this guide gets it.
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo qemu-img create -f qcow2 \
   -b /var/lib/libvirt/images/base-ws2025.qcow2 -F qcow2 \
   /var/lib/libvirt/images/dc01.qcow2
@@ -62,15 +61,11 @@ line directly below the `<uuid>` line, save, and `sudo virsh start dc01`.
 Finish the first-run setup and set the local Administrator password. That password becomes the domain
 Administrator password once the forest exists.
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 Rename-Computer -NewName DC01 -Restart
 ```
 
-**dc01 (after the rename reboot)**
-
-```powershell
+```powershell {title="dc01 (after the rename reboot)"}
 New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 10.10.10.10 -PrefixLength 24 `
   -DefaultGateway 10.10.10.1
 Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 10.10.10.1
@@ -88,9 +83,7 @@ on its own. Log in as `SHELLCORE\Administrator`.
 
 ### DNS after promotion
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 127.0.0.1
 Add-DnsServerForwarder -IPAddress 10.10.10.1 -PassThru
 Add-DnsServerPrimaryZone -NetworkId "10.10.10.0/24" -ReplicationScope Forest
@@ -115,9 +108,7 @@ DC. If `dcdiag` flags IPv6 DNS, set the adapter's IPv6 DNS to `::1` rather than 
 Kerberos rejects tickets when clocks differ by more than 5 minutes. The PDC emulator is the domain's
 time source, and it should sync from outside:
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 w32tm /config /manualpeerlist:"0.us.pool.ntp.org,0x8 1.us.pool.ntp.org,0x8" `
   /syncfromflags:manual /reliable:yes /update
 Restart-Service -Name w32time
@@ -128,9 +119,7 @@ w32tm /query /source
 
 ### Recycle Bin and health
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 Enable-ADOptionalFeature -Identity "Recycle Bin Feature" -Scope ForestOrConfigurationSet `
   -Target "ad.shellcore.net" -Confirm:$false
 Get-ADForest | Format-List Name,ForestMode,SchemaMaster,DomainNamingMaster
@@ -156,9 +145,7 @@ Enable the AD Recycle Bin on day one. It cannot restore anything deleted before 
 
 Create the skeleton now so joined machines land in the right place. Phase 4 fills it in.
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 $base = "DC=ad,DC=shellcore,DC=net"
 New-ADOrganizationalUnit -Name "Corp" -Path $base
 foreach ($ou in "Users","Groups","Workstations","Servers","Service Accounts") {
@@ -190,9 +177,7 @@ generic Computers and Users containers, which cannot have Group Policy linked to
 
 ## 3.3 DHCP on dc01
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 Install-WindowsFeature -Name DHCP -IncludeManagementTools
 Add-DhcpServerSecurityGroup
 Add-DhcpServerInDC -DnsName "dc01.ad.shellcore.net" -IPAddress 10.10.10.10
@@ -221,9 +206,7 @@ both DCs go into one relay destination at once.
 
 Create dc02 the same way as dc01, generation ID included:
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo qemu-img create -f qcow2 \
   -b /var/lib/libvirt/images/base-ws2025.qcow2 -F qcow2 \
   /var/lib/libvirt/images/dc02.qcow2
@@ -247,15 +230,11 @@ virt-viewer --reconnect --wait --connect qemu:///system dc02
 
 Finish first-run setup and set the local Administrator password, then:
 
-**dc02**
-
-```powershell
+```powershell {title="dc02"}
 Rename-Computer -NewName DC02 -Restart
 ```
 
-**dc02 (after the rename reboot)**
-
-```powershell
+```powershell {title="dc02 (after the rename reboot)"}
 New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 10.10.10.11 -PrefixLength 24 `
   -DefaultGateway 10.10.10.1
 Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 10.10.10.10
@@ -271,16 +250,12 @@ Install-ADDSDomainController `
 After dc02 reboots, point each DC at its partner first and itself second. That is Microsoft's guidance,
 and it avoids a DC that can only find itself after a restart:
 
-**dc02**
-
-```powershell
+```powershell {title="dc02"}
 Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 10.10.10.10,127.0.0.1
 Add-DnsServerForwarder -IPAddress 10.10.10.1 -PassThru
 ```
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 10.10.10.11,127.0.0.1
 Set-DhcpServerv4OptionValue -ScopeId 10.10.20.0 -DnsServer 10.10.10.10,10.10.10.11
 ```
@@ -289,9 +264,7 @@ Forwarders are stored per server, not in AD, which is why dc02 needs its own.
 
 ### Verify replication
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 repadmin /replsummary
 repadmin /showrepl
 dcdiag /e /q
@@ -306,18 +279,14 @@ already proved replication is healthy. Confirm dc02 by running `dcdiag /q` local
 
 ### DHCP failover
 
-**dc02**
-
-```powershell
+```powershell {title="dc02"}
 Install-WindowsFeature -Name DHCP -IncludeManagementTools
 Add-DhcpServerSecurityGroup
 Add-DhcpServerInDC -DnsName "dc02.ad.shellcore.net" -IPAddress 10.10.10.11
 Restart-Service -Name DHCPServer
 ```
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 Add-DhcpServerv4Failover -Name "dc01-dc02" -PartnerServer "dc02.ad.shellcore.net" `
   -ScopeId 10.10.20.0 -LoadBalancePercent 50 -SharedSecret (Read-Host "Shared secret")
 Get-DhcpServerv4Failover
@@ -340,9 +309,7 @@ segment is forwarded as unicast to a DHCP server on another.
 Build ws01 and ws02 from the Windows 11 base. Each gets its own UEFI NVRAM and TPM from the `--boot`
 and `--tpm` lines:
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 for vm in ws01 ws02; do
   sudo qemu-img create -f qcow2 \
     -b /var/lib/libvirt/images/base-win11.qcow2 -F qcow2 \
@@ -377,9 +344,7 @@ Open a second terminal and run the same `virt-viewer` line with `ws02` at the en
 2. Sign in as `setup`, open PowerShell as Administrator, and run the block below. On ws02, change
    `-NewName` to `WS02`.
 
-**ws01 (on ws02, use -NewName "WS02")**
-
-```powershell
+```powershell {title="ws01 (on ws02, use -NewName 'WS02')"}
 ipconfig /all
 nltest /dsgetdc:ad.shellcore.net
 Add-Computer -DomainName "ad.shellcore.net" -NewName "WS01" `
@@ -396,9 +361,7 @@ either check fails, stop and use **Clients get no DHCP lease** in
 Wait until both workstations have rebooted and show the sign-in screen. Until then their leases still
 carry the random `DESKTOP-XXXXXXX` names, and the lookup below finds nothing. Then:
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 Get-DhcpServerv4Lease -ScopeId 10.10.20.0 | Format-Table IPAddress,HostName,ClientId,AddressState
 $map = @{ "ws01" = "10.10.20.101"; "ws02" = "10.10.20.102" }
 foreach ($name in $map.Keys) {
@@ -437,9 +400,7 @@ Sign out of `setup` and sign in as the local `labadmin` account from
 [2.2](/build/phase-2-golden-images/) (type `.\labadmin` as the user name). adm-t2-sadmin does not exist
 until Phase 4. In an elevated PowerShell:
 
-**ws01, then ws02**
-
-```powershell
+```powershell {title="ws01, then ws02"}
 ipconfig /release
 ipconfig /renew
 ipconfig /all
@@ -474,9 +435,7 @@ yet, so the domain-user logon check happens in
 Take the snapshot. This shuts down the workstations, then the DCs, then fw01, waiting for each group to
 power off, then snapshots all five:
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 for vm in ws02 ws01; do sudo virsh shutdown "$vm"; done
 while sudo virsh list --name --state-running | grep -qxE 'ws01|ws02'; do sleep 3; done
 for vm in dc02 dc01; do sudo virsh shutdown "$vm"; done

@@ -1,0 +1,15 @@
+{{- $pages := .RegularPages.ByWeight }}{{ if eq .Params.order "date" }}{{ $pages = .RegularPages.ByDate.Reverse }}{{ end }}
+{{- with $pages }}
+<section class="section-list" aria-labelledby="in-section">
+  <h2 id="in-section">{{ if eq $.Params.order "date" }}All posts{{ else }}In this section{{ end }}</h2>
+  <ol class="link-cards">
+  {{- range . }}
+    <li><a href="{{ .RelPermalink }}">
+      <span class="lc-title">{{ .LinkTitle }}</span>
+      {{ with .Description }}<span class="lc-desc">{{ . }}</span>{{ end }}
+      <span class="lc-meta">{{ if not .Date.IsZero }}{{ if eq $.Params.order "date" }}{{ .Date.Format "2 Jan 2006" }} · {{ end }}{{ end }}{{ .ReadingTime }} min read</span>
+    </a></li>
+  {{- end }}
+  </ol>
+</section>
+{{- end }}

@@ -1,5 +1,6 @@
 ---
 title: 'Phase 4. Administration: gMSA, sites, FSMO, krbtgt and remote admin'
+linkTitle: '4c. gMSA, FSMO, krbtgt, remoting'
 description: Service accounts with no password to steal, a simulated branch office, the five operations-master roles, rotating the key behind every Kerberos ticket, and admin work that never leaves credentials behind.
 weight: 62
 sources:
@@ -25,9 +26,7 @@ sources:
 
 ## 4.8 Group Managed Service Accounts
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 Add-KdsRootKey -EffectiveTime ((Get-Date).AddHours(-10))
 New-ADGroup -Name "GG-SQL-Servers" -GroupScope Global -GroupCategory Security `
   -Path "OU=Groups,OU=Corp,DC=ad,DC=shellcore,DC=net"
@@ -53,9 +52,7 @@ reusing the host's FQDN collides with the SQL01 computer object. The service SPN
 
 Simulate a branch office so you understand site links, the KCC and replication schedules.
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 New-ADReplicationSite -Name "Branch01"
 New-ADReplicationSubnet -Name "10.10.10.0/24" -Site "Default-First-Site-Name"
 New-ADReplicationSubnet -Name "10.10.20.0/24" -Site "Default-First-Site-Name"
@@ -73,9 +70,7 @@ While dc02 sits in Branch01, notice that changes now take up to 15 minutes to re
 
 ## 4.10 FSMO roles
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 netdom query fsmo
 Move-ADDirectoryServerOperationMasterRole -Identity "DC02" `
   -OperationMasterRole PDCEmulator,RIDMaster
@@ -111,9 +106,7 @@ old key valid, and only the second reset removes it. The widely used script is
 `Reset-KrbTgt-Password-For-RWDCs-And-RODCs.ps1` (zjorz/Public-AD-Scripts on GitHub); the older
 microsoft/New-KrbtgtKeys.ps1 repo is archived and read-only now.
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 # download the script into C:\Lab first (SERVERS has outbound access), then:
 Set-Location C:\Lab
 Unblock-File .\Reset-KrbTgt-Password-For-RWDCs-And-RODCs.ps1
@@ -152,9 +145,7 @@ doing by hand.
 
 The command, piece by piece:
 
-**Tier 0: domain controllers**
-
-```powershell
+```powershell {title="Tier 0: domain controllers"}
 Invoke-Command -ComputerName dc01,dc02 -Credential SHELLCORE\adm-t0-sadmin `
   -ScriptBlock { Get-Service -Name NTDS,DNS,Netlogon,KDC }
 ```
@@ -185,16 +176,12 @@ services, and DCs have WinRM on by default, so it works now.
 > connection back to the local machine does not get a Kerberos logon. On the machine you are sitting at,
 > just run the commands directly. See [Lessons](/lessons/).
 
-**Tier 0: the certificate authority (after Phase 5)**
-
-```powershell
+```powershell {title="Tier 0: the certificate authority (after Phase 5)"}
 Invoke-Command -ComputerName ca01 -Credential SHELLCORE\adm-t0-sadmin `
   -ScriptBlock { Get-Service -Name CertSvc }
 ```
 
-**Tier 1: member servers**
-
-```powershell
+```powershell {title="Tier 1: member servers"}
 Invoke-Command -ComputerName fs01,sql01 -Credential SHELLCORE\adm-t1-sadmin `
   -ScriptBlock { Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 3 }
 ```
@@ -216,9 +203,7 @@ setting only takes effect at boot, and only after the policy has been applied on
 workstation twice from corsair. No logon is needed, and the first boot must finish before the second
 reboot:
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo virsh reboot ws01
 sudo virsh reboot ws02
 sleep 180     # both boot and apply computer policy, which sets WinRM to Automatic
@@ -229,9 +214,7 @@ sleep 120     # both boot again, and WinRM now starts with Windows
 
 Then test from dc01. dc01 is on SERVERS, which the C-WS-WinRM firewall rule allows:
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 Test-WSMan -ComputerName ws01
 Test-WSMan -ComputerName ws02
 ```
@@ -250,9 +233,7 @@ Objects, and `Get-Service WinRM` must show Running.
 
 Now the Tier 2 block works:
 
-**Tier 2: workstations**
-
-```powershell
+```powershell {title="Tier 2: workstations"}
 $ws = (Get-ADComputer -Filter * `
   -SearchBase "OU=Workstations,OU=Corp,DC=ad,DC=shellcore,DC=net").Name
 Invoke-Command -ComputerName $ws -Credential SHELLCORE\adm-t2-sadmin `
@@ -262,9 +243,7 @@ Invoke-Command -ComputerName $ws -Credential SHELLCORE\adm-t2-sadmin `
 Check reachability before you connect: `Test-WSMan -ComputerName dc02` tells you whether WinRM is
 listening and reachable. Then prove the model by breaking it on purpose:
 
-**the cross-tier test: this must fail**
-
-```powershell
+```powershell {title="the cross-tier test: this must fail"}
 Invoke-Command -ComputerName dc01 -Credential SHELLCORE\adm-t2-sadmin `
   -ScriptBlock { hostname }
 ```
@@ -312,9 +291,7 @@ get refused is the whole point of tiering.
 Take the snapshot. This shuts down the workstations, then the DCs, then fw01, waiting for each group to
 power off, then snapshots all five:
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 for vm in ws02 ws01; do sudo virsh shutdown "$vm"; done
 while sudo virsh list --name --state-running | grep -qxE 'ws01|ws02'; do sleep 3; done
 for vm in dc02 dc01; do sudo virsh shutdown "$vm"; done

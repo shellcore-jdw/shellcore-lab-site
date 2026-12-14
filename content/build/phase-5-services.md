@@ -1,5 +1,6 @@
 ---
 title: Phase 5. Services
+linkTitle: '5. Services'
 description: The enterprise root CA in its own Tier 0 OU, a file server with DFS, SQL Server with a planted weak service account, a hardened Linux member, and the clean-tiered snapshot everything else branches from.
 weight: 70
 sources:
@@ -46,9 +47,7 @@ sources:
 
 **Prepare the Tier 0 server OU first.** `OU=Admin` sits outside `OU=Corp`, so nothing linked to Corp reaches it. The OU gets its own baseline and LAPS GPOs, plus links to the Corp-wide GPOs ca01 still needs:
 
-**dc01 (as SHELLCORE\Administrator)**
-
-```powershell
+```powershell {title="dc01 (as SHELLCORE\Administrator)"}
 $base = "DC=ad,DC=shellcore,DC=net"
 $t0 = "OU=Servers,OU=Tier0,OU=Admin,$base"
 if (-not (Get-ADOrganizationalUnit -Filter "DistinguishedName -eq '$t0'")) {
@@ -82,9 +81,7 @@ Then set the baseline's rights in GPMC: right-click **C-T0-Servers-Baseline** > 
 
 Create ca01 from the server base:
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo qemu-img create -f qcow2 \
   -b /var/lib/libvirt/images/base-ws2025.qcow2 -F qcow2 \
   /var/lib/libvirt/images/ca01.qcow2
@@ -106,9 +103,7 @@ virt-viewer --reconnect --wait --connect qemu:///system ca01
 
 Finish first-run setup and set the local Administrator password. Then give ca01 a static address with DNS pointing at the DCs, and join it to the Tier 0 server OU with the explicit `-OUPath`:
 
-**ca01 (confirm the NIC name first with Get-NetAdapter)**
-
-```powershell
+```powershell {title="ca01 (confirm the NIC name first with Get-NetAdapter)"}
 New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 10.10.10.20 `
   -PrefixLength 24 -DefaultGateway 10.10.10.1
 Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 10.10.10.10,10.10.10.11
@@ -135,9 +130,7 @@ Restart-Service certsvc
 
 Check who controls the CA, and who is a local administrator:
 
-**ca01**
-
-```powershell
+```powershell {title="ca01"}
 certutil -getreg CA\Security
 Get-LocalGroupMember -Group Administrators | Select-Object Name
 ```
@@ -148,9 +141,7 @@ The two `certutil` audit lines are only half of CA auditing: Windows writes even
 
 Domain controllers automatically enroll for a Kerberos Authentication certificate once an enterprise CA exists, which turns on LDAPS. Check it:
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 certutil -pulse
 Get-ChildItem -Path Cert:\LocalMachine\My | Select-Object Subject,Issuer,NotAfter
 Test-NetConnection -ComputerName dc01.ad.shellcore.net -Port 636
@@ -175,9 +166,7 @@ Test-NetConnection -ComputerName dc01.ad.shellcore.net -Port 636
 
 Create fs01 from the server base:
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo qemu-img create -f qcow2 \
   -b /var/lib/libvirt/images/base-ws2025.qcow2 -F qcow2 \
   /var/lib/libvirt/images/fs01.qcow2
@@ -199,9 +188,7 @@ virt-viewer --reconnect --wait --connect qemu:///system fs01
 
 Finish first-run setup and set the local Administrator password. Then give it a static address with DNS pointing at the DCs, and join it to the **Servers** OU. The explicit `-OUPath` matters: without it, redircmp drops it in Workstations.
 
-**fs01 (confirm the NIC name first with Get-NetAdapter)**
-
-```powershell
+```powershell {title="fs01 (confirm the NIC name first with Get-NetAdapter)"}
 New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 10.10.10.30 `
   -PrefixLength 24 -DefaultGateway 10.10.10.1
 Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 10.10.10.10,10.10.10.11
@@ -212,17 +199,13 @@ Add-Computer -DomainName ad.shellcore.net -NewName FS01 `
 
 Now attach its data disk from the host and initialize it as drive D: inside fs01. `--live --config` changes the running VM and its saved config; on a powered-off VM use `--config` alone. One snag: base-ws2025 ships a stray ~900 MB partition already lettered **D:**, so every clone collides on D:. The script frees D: first, then claims it for the data disk.
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo qemu-img create -f qcow2 /var/lib/libvirt/images/fs01-data.qcow2 100G
 sudo virsh attach-disk fs01 /var/lib/libvirt/images/fs01-data.qcow2 vdb \
   --driver qemu --subdriver qcow2 --targetbus virtio --live --config
 ```
 
-**fs01**
-
-```powershell
+```powershell {title="fs01"}
 # base-ws2025 ships a stray ~900 MB partition lettered D:; free D: before claiming it
 $d = Get-Partition -DriveLetter D -ErrorAction SilentlyContinue
 if ($d) {
@@ -241,9 +224,7 @@ Get-Disk | Where-Object PartitionStyle -eq "RAW" |
 
 Then install the file-services roles and build the shares:
 
-**fs01 (domain-joined, with the data disk attached as D:)**
-
-```powershell
+```powershell {title="fs01 (domain-joined, with the data disk attached as D:)"}
 Install-WindowsFeature -Name FS-FileServer,FS-DFS-Namespace,FS-Resource-Manager `
   -IncludeManagementTools
 foreach ($s in "Finance","Sales","Service","IT","Public") {
@@ -265,9 +246,7 @@ The common pattern: share permissions stay broad (Authenticated Users: Change), 
 
 ### DFS namespace
 
-**fs01**
-
-```powershell
+```powershell {title="fs01"}
 New-Item -ItemType Directory -Path "D:\DFSRoots\Public"
 New-SmbShare -Name "Public$" -Path "D:\DFSRoots\Public" `
   -ReadAccess "NT AUTHORITY\Authenticated Users" `
@@ -281,9 +260,7 @@ Users now map `\\ad.shellcore.net\Public\Finance` (the U-Drives-Finance GPO from
 
 ### Quotas and screening (FSRM)
 
-**fs01**
-
-```powershell
+```powershell {title="fs01"}
 New-FsrmQuota -Path "D:\Shares\Finance" -Size 5GB -Description "Finance share limit"
 New-FsrmFileScreen -Path "D:\Shares\Public" -Template "Block Executable Files"
 Get-FsrmQuota
@@ -304,9 +281,7 @@ Build sql01 (10.10.10.40) and install SQL Server Developer edition. On purpose, 
 
 Create sql01 from the server base:
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo qemu-img create -f qcow2 \
   -b /var/lib/libvirt/images/base-ws2025.qcow2 -F qcow2 \
   /var/lib/libvirt/images/sql01.qcow2
@@ -328,9 +303,7 @@ virt-viewer --reconnect --wait --connect qemu:///system sql01
 
 Finish first-run setup and set the local Administrator password. Then give it a static address and join it to the Servers OU:
 
-**sql01 (confirm the NIC name first with Get-NetAdapter)**
-
-```powershell
+```powershell {title="sql01 (confirm the NIC name first with Get-NetAdapter)"}
 New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 10.10.10.40 `
   -PrefixLength 24 -DefaultGateway 10.10.10.1
 Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 10.10.10.10,10.10.10.11
@@ -341,9 +314,7 @@ Add-Computer -DomainName ad.shellcore.net -NewName SQL01 `
 
 The deliberately weak password is shorter than the 14-character domain minimum, so `New-ADUser` would reject it. Create the account with a compliant temporary password, add it to GG-ServiceAccounts so PSO-ServiceAccounts ([Section 4.4](/build/phase-4-identity/#44-password-policy), minimum 8) applies, then reset to the weak one (8 or more characters, deliberately guessable):
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 New-ADUser -Name "svc-sql" -SamAccountName "svc-sql" `
   -Path "OU=Service Accounts,OU=Corp,DC=ad,DC=shellcore,DC=net" `
   -AccountPassword (Read-Host -AsSecureString "Temporary 14+ char password") `
@@ -401,9 +372,7 @@ Test-ADServiceAccount -Identity gmsa-sql
 
 Then move the SPNs: delete them from svc-sql **first**, because `setspn -S` refuses to create a duplicate.
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 setspn -D MSSQLSvc/sql01.ad.shellcore.net:1433 SHELLCORE\svc-sql
 setspn -D MSSQLSvc/sql01.ad.shellcore.net SHELLCORE\svc-sql
 setspn -S MSSQLSvc/sql01.ad.shellcore.net:1433 SHELLCORE\gmsa-sql$
@@ -420,9 +389,7 @@ The gMSA's password is 120 random characters that rotate automatically, so Kerbe
 
 Create lnx01 on the CLIENTS segment and boot the Rocky installer (use the Rocky ISO you downloaded in Phase 0; adjust the filename to match):
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo virt-install --name lnx01 --memory 2048 --vcpus 2 \
   --disk path=/var/lib/libvirt/images/lnx01.qcow2,size=30,format=qcow2,bus=virtio \
   --network network=lab-clients,model=virtio \
@@ -433,9 +400,7 @@ virt-viewer --reconnect --wait --connect qemu:///system lnx01
 
 Do a minimal Server install, set a static 10.10.20.50, then configure the OS and join it:
 
-**lnx01**
-
-```bash
+```bash {title="lnx01"}
 sudo hostnamectl set-hostname lnx01.ad.shellcore.net
 nmcli connection show
 sudo nmcli connection modify "<connection-name>" \
@@ -452,9 +417,7 @@ id aortiz@ad.shellcore.net
 
 The `--computer-ou` lands lnx01 in the Servers OU; without it, redircmp ([Section 3.2](/build/phase-3-forest/#32-base-ou-structure)) drops it in Workstations. Note the case too: `realm permit` below uses the AD casing (`GG-Tier1-Admins@ad.shellcore.net`) while the sudoers rule uses lowercase (`%gg-tier1-admins@ad.shellcore.net`), because SSSD folds names to lowercase. Match the lowercase in sudoers or sudo silently denies.
 
-**lnx01: restrict logins, then grant sudo**
-
-```bash
+```bash {title="lnx01: restrict logins, then grant sudo"}
 sudo realm deny --all
 sudo realm permit --groups "GG-Tier1-Admins@ad.shellcore.net"
 sudo visudo --file=/etc/sudoers.d/ad-admins
@@ -462,9 +425,7 @@ sudo visudo --file=/etc/sudoers.d/ad-admins
 
 In the sudoers file add: `%gg-tier1-admins@ad.shellcore.net ALL=(ALL) ALL`. Then test Kerberos directly:
 
-**lnx01**
-
-```bash
+```bash {title="lnx01"}
 kinit adm-t1-sadmin@AD.SHELLCORE.NET
 klist
 ssh -l adm-t1-sadmin@ad.shellcore.net -o GSSAPIAuthentication=yes lnx01.ad.shellcore.net
@@ -474,9 +435,7 @@ ssh -l adm-t1-sadmin@ad.shellcore.net -o GSSAPIAuthentication=yes lnx01.ad.shell
 
 The join leaves Rocky's SSH and PAM defaults in place: root may log in, six password tries per connection, no lockout, and empty passwords accepted (`nullok`). Fix those, then patch, before the clean-tiered snapshot. Keep your current SSH session open until a **new** login works.
 
-**lnx01: an sshd drop-in**
-
-```bash
+```bash {title="lnx01: an sshd drop-in"}
 sudo tee /etc/ssh/sshd_config.d/10-audit-hardening.conf > /dev/null <<'EOF'
 PermitRootLogin no
 MaxAuthTries 3
@@ -520,9 +479,7 @@ sudo sysctl --system
 
 `authselect current` must list `with-faillock` and `without-nullok`. With faillock on, three wrong passwords lock an account out of lnx01 for a while, so type carefully.
 
-**lnx01: security updates, then reboot if needed**
-
-```bash
+```bash {title="lnx01: security updates, then reboot if needed"}
 sudo dnf -y upgrade --security
 dnf -q updateinfo list --security
 sudo dnf needs-restarting -r || sudo systemctl reboot
@@ -537,9 +494,7 @@ The second line must print nothing. `needs-restarting -r` exits non-zero after a
 
 With every computer now joined, close two defaults that help an attacker more than the lab. Run on dc01 as `SHELLCORE\Administrator`:
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 $base = "DC=ad,DC=shellcore,DC=net"
 # Pre-Windows 2000 Compatible Access: Domain Computers in FIRST, then Authenticated Users out
 Add-ADGroupMember -Identity "S-1-5-32-554" -Members "Domain Computers"
@@ -574,9 +529,7 @@ Expect `Domain Computers` and `CA01` in the group (AD CS added `CA01$` itself), 
 
 **Optional, and safe to skip.** WSUS is patch-management plumbing with no offensive payoff, and it breaks RSAT and Features on Demand (the `0x800f0954` note below). Set it up only if you later want to practice WSUS-over-HTTP attacks: it runs on `http://fs01:8530`, a real lateral-movement vector. Otherwise skip straight to the remote-admin tests and the snapshot. If you do want it:
 
-**fs01**
-
-```powershell
+```powershell {title="fs01"}
 Install-WindowsFeature -Name UpdateServices -IncludeManagementTools
 & "C:\Program Files\Update Services\Tools\wsusutil.exe" postinstall CONTENT_DIR=D:\WSUS
 ```
@@ -590,9 +543,7 @@ Then point clients at it by GPO: Computer Configuration > Policies > Administrat
 
 Every server and workstation now exists, so run the [Section 4.12](/build/phase-4-infrastructure/#412-remote-administration) remote-admin tests end to end from dc01. This check is also the pre-flight for Phase 9, which configures every Windows host over WinRM: a host that fails here fails there too. The first loop gives up on each host after 1.5 seconds, so it is quick:
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 foreach ($h in "dc01","dc02","ca01","fs01","sql01","ws01","ws02") {
   $c = New-Object System.Net.Sockets.TcpClient
   try { $r = if ($c.ConnectAsync($h, 5985).Wait(1500)) {"open"} else {"no answer"} }
@@ -637,9 +588,7 @@ This is the real end of Phase 5. With everything built and tested clean, shut th
 
 **1. Shut down in order.** Non-DC guests first, then the DCs, then fw01 last. This is the same order as the Operations stop block, minus attacker and audit01, which do not exist yet (they are built in 7.1 and 9.2):
 
-**corsair: shutdown.sh**
-
-```bash
+```bash {title="corsair: shutdown.sh"}
 for vm in lnx01 ws02 ws01 sql01 fs01 ca01; do
   sudo virsh shutdown "$vm"
 done
@@ -659,9 +608,7 @@ Each guest prints `Domain 'x' is being shutdown`, then the terminal sits on a bl
 
 **2. Confirm everything is off.** Every VM must read `shut off` before you snapshot. A DC caught mid-shutdown snapshots dirty.
 
-**corsair: expect nine VMs, all 'shut off'**
-
-```bash
+```bash {title="corsair: expect nine VMs, all 'shut off'"}
 sudo virsh list --all
 ```
 
@@ -680,9 +627,7 @@ If either shows a different path, use that path in step 4.
 
 **4. Take the snapshots.**
 
-**corsair: snapshots.sh**
-
-```bash
+```bash {title="corsair: snapshots.sh"}
 for vm in fw01 dc01 dc02 ca01 fs01 sql01 lnx01; do
   sudo virsh snapshot-create-as --domain "$vm" --name clean-tiered \
     --description "clean tiered lab, pre-attack"
@@ -696,9 +641,7 @@ Expect `Domain snapshot clean-tiered created` seven times. qemu-img prints nothi
 
 **5. Verify.**
 
-**corsair: verify.sh**
-
-```bash
+```bash {title="corsair: verify.sh"}
 for vm in fw01 dc01 dc02 ca01 fs01 sql01 lnx01; do
   echo "== $vm =="; sudo virsh snapshot-list "$vm"
 done
@@ -719,9 +662,7 @@ Your Phase 7 attack targets are already planted on purpose (the kerberoastable s
 
 If you go the BadBlood route, on a branch off `clean-tiered`:
 
-**dc01, on a snapshot branch (copy the repo in first)**
-
-```powershell
+```powershell {title="dc01, on a snapshot branch (copy the repo in first)"}
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 cd C:\Lab\BadBlood
 .\Invoke-BadBlood.ps1

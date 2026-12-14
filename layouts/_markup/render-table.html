@@ -1,0 +1,15 @@
+<div class="table-wrap" role="region" tabindex="0" aria-label="Table {{ add .Ordinal 1 }}, scrolls sideways">
+<table{{ range $k, $v := .Attributes }}{{ if $v }} {{ $k }}="{{ $v }}"{{ end }}{{ end }}>
+  <thead>
+    {{- range .THead }}
+    <tr>{{ range . }}<th{{ with .Alignment }} style="text-align: {{ . }}"{{ end }}>{{ .Text }}</th>{{ end }}</tr>
+    {{- end }}
+  </thead>
+  <tbody>
+    {{- range .TBody }}
+    <tr>{{ range . }}<td{{ with .Alignment }} style="text-align: {{ . }}"{{ end }}>{{ .Text }}</td>{{ end }}</tr>
+    {{- end }}
+  </tbody>
+</table>
+</div>
+{{- /**/ -}}

@@ -1,5 +1,6 @@
 ---
 title: Operations
+linkTitle: 'Operations'
 description: Start and stop order, snapshots, evaluation licenses and disk usage for the running lab.
 weight: 120
 sources:
@@ -21,9 +22,7 @@ sources:
 
 The firewall first, DCs next, then member servers, then clients. Shut down in reverse.
 
-**corsair: start**
-
-```bash
+```bash {title="corsair: start"}
 sudo virsh start fw01
 sudo virsh start dc01
 sudo virsh start dc02
@@ -37,9 +36,7 @@ sudo virsh start ws02
 sudo virsh list --all
 ```
 
-**corsair: stop everything before gaming**
-
-```bash
+```bash {title="corsair: stop everything before gaming"}
 # 1) non-DC guests first, and WAIT for them to power off, so DNS and the gateway do
 #    not vanish from under a Windows VM that is still shutting down
 for vm in attacker audit01 lnx01 ws02 ws01 sql01 fs01 ca01; do
@@ -98,9 +95,7 @@ Check remaining time with `slmgr /dlv` on each Windows VM. When a server eval ne
 
 ## Disk usage
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo du --human-readable --summarize /var/lib/libvirt/images/*
 sudo qemu-img info --backing-chain /var/lib/libvirt/images/ws01.qcow2
 df --human-readable /var/lib/libvirt/images

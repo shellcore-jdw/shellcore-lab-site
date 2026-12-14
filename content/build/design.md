@@ -1,5 +1,6 @@
 ---
 title: Lab design
+linkTitle: 'Lab design'
 description: Names, networks, addresses, resources and the firewall policy, decided before a single VM existed.
 weight: 10
 sources:

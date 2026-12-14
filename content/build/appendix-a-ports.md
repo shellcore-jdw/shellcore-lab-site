@@ -1,5 +1,6 @@
 ---
 title: 'Appendix A. AD ports'
+linkTitle: 'A. AD ports'
 description: The ports Active Directory and the lab's management paths use, for writing least-privilege firewall rules and reading nmap output.
 weight: 130
 sources:

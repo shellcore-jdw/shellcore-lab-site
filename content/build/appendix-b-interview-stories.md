@@ -1,5 +1,6 @@
 ---
 title: 'Appendix B. Interview story bank'
+linkTitle: 'B. Interview stories'
 description: Each lab exercise mapped to an interview question it answers.
 weight: 140
 sources:

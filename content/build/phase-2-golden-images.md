@@ -1,5 +1,6 @@
 ---
 title: Phase 2. Golden images
+linkTitle: '2. Golden images'
 description: Install and patch Windows once, generalize it with Sysprep, lock it read-only, and make every VM a thin clone of it. fw01's GUI setup happens here too.
 weight: 40
 sources:
@@ -37,9 +38,7 @@ a VM breaks badly, you delete its clone and make a new one.
 
 ## 2.1 Server 2025 base image
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo virt-install \
   --name base-ws2025 \
   --memory 4096 \
@@ -88,9 +87,7 @@ Open the virtio CD in Explorer and run `virtio-win-guest-tools.exe`. It installs
 the balloon driver, the QEMU guest agent and the SPICE agent (clipboard and auto-resize). Then give the
 base a temporary static IP so it can reach the internet through fw01:
 
-**base-ws2025 (PowerShell as Administrator)**
-
-```powershell
+```powershell {title="base-ws2025 (PowerShell as Administrator)"}
 Get-NetAdapter
 New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 10.10.10.250 -PrefixLength 24 `
   -DefaultGateway 10.10.10.1
@@ -224,9 +221,7 @@ segments, so clients get no DHCP lease and WAN traffic stalls while every status
 
 fw01 is now fully configured. Snapshot it, then continue with base-ws2025:
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo virsh snapshot-create-as fw01 phase1-base
 ```
 
@@ -237,18 +232,14 @@ sudo virsh snapshot-create-as fw01 phase1-base
 With fw01 configured and rebooted, confirm base-ws2025 still reaches the internet before the heavy
 traffic of activation and updates:
 
-**base-ws2025**
-
-```powershell
+```powershell {title="base-ws2025"}
 Test-NetConnection -ComputerName www.microsoft.com -Port 443
 ```
 
 Two separate jobs here, often confused: **activation** and **updates**. `slmgr` only does activation,
 never patching.
 
-**base-ws2025**
-
-```text
+```text {title="base-ws2025"}
 slmgr /ato
 slmgr /dlv
 ```
@@ -259,9 +250,7 @@ and the remaining rearm count. Neither installs a single update.
 For patching, pick **one** method and stay on it, so the two update views do not disagree about what is
 installed:
 
-**base-ws2025**
-
-```text
+```text {title="base-ws2025"}
 sconfig
 ```
 
@@ -274,9 +263,7 @@ actually installed, not a cached result.
 
 ### Optional quality-of-life settings, baked into every clone
 
-**base-ws2025**
-
-```powershell
+```powershell {title="base-ws2025"}
 Set-ItemProperty -Path "HKLM:\System\CurrentControlSet\Control\Terminal Server" `
   -Name fDenyTSConnections -Value 0
 Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
@@ -296,9 +283,7 @@ to fix anything (see Lock the base).
   Sysprep that fails validation and of the app-launch failures below.
 - Confirm the component store is healthy, and repair it if not:
 
-**base-ws2025 (elevated)**
-
-```text
+```text {title="base-ws2025 (elevated)"}
 DISM /Online /Cleanup-Image /ScanHealth
 DISM /Online /Cleanup-Image /RestoreHealth
 sfc /scannow
@@ -309,9 +294,7 @@ sfc /scannow
   Windows 11 (see 2.2).
 - Disable reserved storage so a servicing operation is not holding it when Sysprep runs, then reboot:
 
-**base-ws2025 (elevated), then reboot**
-
-```text
+```text {title="base-ws2025 (elevated), then reboot"}
 DISM /Online /Set-ReservedStorageState /State:Disabled
 DISM /Online /Get-ReservedStorageState
 ```
@@ -327,9 +310,7 @@ DISM /Online /Get-ReservedStorageState
 
 Put the NIC back on DHCP first, so no clone inherits 10.10.10.250:
 
-**base-ws2025**
-
-```powershell
+```powershell {title="base-ws2025"}
 Remove-NetIPAddress -InterfaceAlias "Ethernet" -Confirm:$false
 Remove-NetRoute -InterfaceAlias "Ethernet" -DestinationPrefix "0.0.0.0/0" -Confirm:$false
 Set-NetIPInterface -InterfaceAlias "Ethernet" -Dhcp Enabled
@@ -360,9 +341,7 @@ rerun it.
 > stays off from here until your clones are made. This is why the health checks happen **before**
 > Sysprep: afterwards there is no safe way to boot in and fix anything.
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo virsh domblklist base-ws2025 --details
 sudo virsh undefine base-ws2025
 sudo chmod a-w /var/lib/libvirt/images/base-ws2025.qcow2
@@ -388,9 +367,7 @@ licensing wall long before 1001, so keep base captures to one.
 Windows 11 requires UEFI with Secure Boot and a TPM 2.0. libvirt provides both: OVMF firmware with
 Microsoft keys enrolled, and a software TPM from `swtpm`.
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo virt-install \
   --name base-win11 \
   --memory 8192 \
@@ -423,9 +400,7 @@ virt-viewer --reconnect --wait --connect qemu:///system base-win11
 4. After login, run `virtio-win-guest-tools.exe` from the virtio CD.
 5. Make sure `labadmin` requires a password, so every clone inherits the flag. In an elevated prompt:
 
-**base-win11 (elevated)**
-
-```text
+```text {title="base-win11 (elevated)"}
 net user labadmin /passwordreq:yes
 net user labadmin
 ```
@@ -440,9 +415,7 @@ The second command must show **Password required: Yes**.
 
 Give it temporary internet access, then patch. CLIENTS has no DHCP yet, so use a static address:
 
-**base-win11 (PowerShell as Administrator)**
-
-```powershell
+```powershell {title="base-win11 (PowerShell as Administrator)"}
 New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 10.10.20.250 -PrefixLength 24 `
   -DefaultGateway 10.10.20.1
 Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 10.10.20.1
@@ -452,9 +425,7 @@ Test-NetConnection -ComputerName www.microsoft.com -Port 443
 
 Run Windows Update from Settings until it is clean. Then check disk encryption before you generalize:
 
-**base-win11**
-
-```text
+```text {title="base-win11"}
 manage-bde -status C:
 manage-bde -off C:
 ```
@@ -470,9 +441,7 @@ and reboot, `DISM /ScanHealth` plus `DISM /RestoreHealth` and `sfc /scannow` cle
 apps outstanding (`Get-AppxPackage -AllUsers`), and reserved storage disabled. Then put the NIC back on
 DHCP and Sysprep. As with the server, **do not boot base-win11 again after Sysprep**.
 
-**base-win11**
-
-```powershell
+```powershell {title="base-win11"}
 Remove-NetIPAddress -InterfaceAlias "Ethernet" -Confirm:$false
 Remove-NetRoute -InterfaceAlias "Ethernet" -DestinationPrefix "0.0.0.0/0" -Confirm:$false
 Set-NetIPInterface -InterfaceAlias "Ethernet" -Dhcp Enabled
@@ -485,9 +454,7 @@ If Sysprep fails on Windows 11, the reason is in
 user but is not provisioned for all users. The log names the package. Remove it for that user with
 `Get-AppxPackage -Name <package> | Remove-AppxPackage` and run Sysprep again.
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo virsh undefine base-win11 --nvram
 sudo chmod a-w /var/lib/libvirt/images/base-win11.qcow2
 ```
@@ -505,9 +472,7 @@ clone also needs its own UEFI NVRAM and TPM, so it adds the `--boot` and `--tpm`
 ([Section 3.5](/build/phase-3-forest/) has the full block). A domain controller adds
 `--metadata genid_enable=yes` ([Section 3.1](/build/phase-3-forest/) explains it).
 
-**corsair: throwaway test clone**
-
-```bash
+```bash {title="corsair: throwaway test clone"}
 sudo qemu-img create -f qcow2 \
   -b /var/lib/libvirt/images/base-ws2025.qcow2 -F qcow2 \
   /var/lib/libvirt/images/test01.qcow2
@@ -532,9 +497,7 @@ virt-viewer --reconnect --wait --connect qemu:///system test01
 its first-boot setup and stopping at the region or license screen. That is the clone working. Do not
 finish setup. Delete test01:
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo virsh destroy test01
 sudo virsh undefine test01
 sudo rm /var/lib/libvirt/images/test01.qcow2

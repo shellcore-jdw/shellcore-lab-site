@@ -8,11 +8,21 @@ title = 'ad.shellcore.net: an AD lab, built, audited and fixed'
 disableKinds = ['taxonomy', 'term', 'rss', 'sitemap']
 
 enableRobotsTXT = true
+enableGitInfo = true         # page 'Last updated' dates come from git history
+
+[frontmatter]
+  lastmod = [':git', 'lastmod', ':default']
+
+# home also renders a JSON search index (layouts/home.json)
+[outputs]
+  home = ['html', 'json']
 
 [module.hugoVersion]
   min = '0.171.2'   # also enforced with a clear error in layouts/baseof.html
 
 [params]
+  shortTitle = 'ad.shellcore.net'
+  tagline = 'An Active Directory lab: built, audited, fixed'
   description = 'A homelab Active Directory build with tiered admin, an AI-assisted read-only audit, and the fixes that followed.'
 
 [markup.goldmark.renderer]
@@ -27,52 +37,49 @@ enableRobotsTXT = true
   endLevel = 3
   ordered = false
 
-[[menus.main]]
-  name = 'Home'
-  pageRef = '/'
-  weight = 10
+[markup.goldmark.parser.attribute]
+  block = true              # lets tables and paragraphs take {.class} attributes
 
+# Header navigation: four destinations. Each also names the sidebar group it lights up.
 [[menus.main]]
   name = 'The lab'
   pageRef = '/lab'
-  weight = 20
-
+  weight = 10
+  [menus.main.params]
+    group = 'start'
 [[menus.main]]
   name = 'Runbook'
   pageRef = '/build'
-  weight = 30
-
+  weight = 20
+  [menus.main.params]
+    group = 'runbook'
 [[menus.main]]
-  name = 'The audit'
+  name = 'Audit'
   pageRef = '/audit'
-  weight = 40
-
-[[menus.main]]
-  name = 'Findings'
-  pageRef = '/findings'
-  weight = 50
-
-[[menus.main]]
-  name = 'Fixes'
-  pageRef = '/fixes'
-  weight = 60
-
-[[menus.main]]
-  name = 'Lessons'
-  pageRef = '/lessons'
-  weight = 70
-
-[[menus.main]]
-  name = 'Firewall'
-  pageRef = '/firewall'
-  weight = 80
-
-[[menus.main]]
-  name = "What's next"
-  pageRef = '/next'
-  weight = 90
-
+  weight = 30
+  [menus.main.params]
+    group = 'audit'
 [[menus.main]]
   name = 'Log'
   pageRef = '/log'
-  weight = 100
+  weight = 40
+  [menus.main.params]
+    group = 'log'
+
+# Sidebar: the whole site in reading order. Groups list pages, or take a whole section.
+[[params.sidebar]]
+  id = 'start'
+  title = 'Start here'
+  pages = ['/', '/lab']
+[[params.sidebar]]
+  id = 'runbook'
+  title = 'Runbook'
+  section = '/build'
+[[params.sidebar]]
+  id = 'audit'
+  title = 'The audit'
+  pages = ['/audit', '/findings', '/fixes', '/lessons', '/firewall', '/next']
+[[params.sidebar]]
+  id = 'log'
+  title = 'Log'
+  section = '/log'

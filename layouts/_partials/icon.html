@@ -1,0 +1,31 @@
+{{- /* Inline SVG icons (own drawings, stroke style). Usage: partial "icon.html" "search" */ -}}
+{{- $p := dict
+  "search" `<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>`
+  "menu" `<path d="M4 6h16M4 12h16M4 18h16"/>`
+  "close" `<path d="M6 6l12 12M18 6 6 18"/>`
+  "sun" `<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>`
+  "moon" `<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>`
+  "auto" `<circle cx="12" cy="12" r="8"/><path d="M12 4v16" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>`
+  "copy" `<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>`
+  "check" `<path d="m5 12 5 5 9-10"/>`
+  "link" `<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>`
+  "chevron" `<path d="m9 6 6 6-6 6"/>`
+  "arrow-left" `<path d="M19 12H5M11 6l-6 6 6 6"/>`
+  "arrow-right" `<path d="M5 12h14M13 6l6 6-6 6"/>`
+  "arrow-up" `<path d="M12 19V5M6 11l6-6 6 6"/>`
+  "note" `<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>`
+  "tip" `<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>`
+  "important" `<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/>`
+  "warning" `<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/>`
+  "caution" `<circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>`
+  "terminal" `<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>`
+  "clock" `<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>`
+  "calendar" `<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>`
+  "book" `<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M19 19v2H6"/>`
+  "shield" `<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>`
+  "server" `<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>`
+  "bug" `<rect x="8" y="7" width="8" height="12" rx="4"/><path d="M12 7V4M9 4l1 3M15 4l-1 3M4 11h4M16 11h4M4 17h4M16 17h4"/>`
+  "list" `<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>`
+-}}
+<svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{{ index $p . | safeHTML }}</svg>
+{{- /**/ -}}

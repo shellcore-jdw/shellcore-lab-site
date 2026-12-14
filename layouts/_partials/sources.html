@@ -3,7 +3,7 @@
   <h2 id="sources-h">Sources</h2>
   <ul>
   {{- range . }}
-    <li>{{ if .url }}<a href="{{ .url }}">{{ .title }}</a>{{ else }}{{ .title }}{{ end }}{{ with .note }} — {{ . }}{{ end }}</li>
+    <li>{{ if .url }}<a href="{{ .url }}" rel="noopener">{{ .title }}</a>{{ else }}<span>{{ .title }}</span>{{ end }}{{ with .note }}<span class="src-note">{{ . }}</span>{{ end }}</li>
   {{- end }}
   </ul>
 </section>

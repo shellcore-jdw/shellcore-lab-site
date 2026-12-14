@@ -1,5 +1,6 @@
 ---
 title: 'Phase 9. LLM-assisted auditing: collection, agents and the nightly run'
+linkTitle: '9b. Collection and the nightly run'
 description: The read-only collectors and scanners, the local model and the agents on audit01, and the nightly run that turns them into a report and a drift diff.
 weight: 111
 sources:
@@ -37,9 +38,7 @@ Nothing here is run per host. Domain-wide evidence (the GPO report and the user 
 
 Save this as `setup-collector.sh` on audit01 and run it once as your normal user (`chmod +x setup-collector.sh`, then `./setup-collector.sh`). It writes `/home/audit/dc-query.py` and `/opt/audit/collect-windows.sh`, then runs the collector once:
 
-**audit01: setup-collector.sh**
-
-```bash
+```bash {title="audit01: setup-collector.sh"}
 #!/usr/bin/env bash
 # setup-collector.sh: run once on audit01 as shellcore (./setup-collector.sh).
 # Installs the Windows collector and runs it once. No per-host steps.
@@ -119,9 +118,7 @@ The run prints one line per item: `ok` for `domain GPO report`, `domain users`, 
 
 lnx01 needs a local `audit` user with audit01's key and a sudo rule for the read-only commands only (never `ALL`), plus the scanners Section 9.4's scanner step runs **on lnx01**. Only Tier 1 admins can log in to lnx01 ([Section 5.4](/build/phase-5-services/#54-linux-joined-to-ad-lnx01)), so this script, run from audit01, copies the lnx01 part over as `adm-t1-sadmin` and runs it with sudo there. It then installs the Linux collector on audit01 and runs it once. Put your real public key (from `sudo cat /home/audit/.ssh/id_ed25519.pub`) in the `KEY=` line, save it on audit01 as `step2-lnx01.sh`, and run it as your normal user. It asks for adm-t1-sadmin's password up to three times (copy, login, sudo):
 
-**audit01: step2-lnx01.sh**
-
-```bash
+```bash {title="audit01: step2-lnx01.sh"}
 #!/usr/bin/env bash
 # step2-lnx01.sh: run once on audit01 as shellcore (./step2-lnx01.sh).
 # 1) sets up lnx01 for the audit user, over SSH as adm-t1-sadmin
@@ -205,9 +202,7 @@ Expect `lnx01: audit user ready`, then `ok lnx01 state (N pending security advis
 
 This script, run once on audit01 as your normal user, makes sure Lynis is on lnx01 (the EPEL package), installs two fixed, root-owned scan wrappers there and the sudo rule that allows exactly those, then installs `/opt/audit/scan-linux.sh` and runs it once. It gets a Kerberos ticket for adm-t1-sadmin first, so the only password prompts are that `kinit` and sudo on lnx01:
 
-**audit01: step3-linux-scanners.sh**
-
-```bash
+```bash {title="audit01: step3-linux-scanners.sh"}
 #!/usr/bin/env bash
 # step3-linux-scanners.sh: run once on audit01 as shellcore (./step3-linux-scanners.sh).
 # 1) on lnx01: makes sure Lynis is installed, installs the two fixed scan wrappers and
@@ -348,9 +343,7 @@ Ollama runs on corsair, where the GPU is, and listens **only** on the libvirt br
 
 Save this on corsair as `step4a-ollama-corsair.sh` and run it as your normal user. It asks for your sudo password:
 
-**corsair: step4a-ollama-corsair.sh**
-
-```bash
+```bash {title="corsair: step4a-ollama-corsair.sh"}
 #!/usr/bin/env bash
 # step4a-ollama-corsair.sh: run once on corsair as your normal user (./step4a-ollama-corsair.sh).
 # Installs Ollama, binds it to the libvirt bridge only (192.168.122.1, not your home LAN),
@@ -404,9 +397,7 @@ ollama ps
 
 Expect a line listening on `192.168.122.1:11434`, `11434/tcp` in the libvirt zone, the model download, `ok` as the test answer, and `100% GPU` in `ollama ps`. Because Ollama no longer listens on 127.0.0.1, run any other `ollama` command on corsair with `OLLAMA_HOST=192.168.122.1:11434` set. Ollama releases the GPU memory five minutes after the last request, so it does not hold VRAM while you game. Then confirm audit01 can reach it across fw01:
 
-**audit01**
-
-```bash
+```bash {title="audit01"}
 curl --silent http://192.168.122.1:11434/api/tags
 ```
 
@@ -419,9 +410,7 @@ It must print JSON that names `gemma4:12b`. A timeout means the fw01 MGMT rule 2
 
 Hermes runs as `audit`, so it has everything the collectors have: the SSH key and client config for every host, svc-audit's keytab, and the WinRM scripts (`jea-secpol.py`, `dc-query.py`). It is installed with pip into audit's own Python environment, so the install needs no root. Save this on audit01 as `step4b-hermes-audit01.sh` and run it as your normal user:
 
-**audit01: step4b-hermes-audit01.sh**
-
-```bash
+```bash {title="audit01: step4b-hermes-audit01.sh"}
 #!/usr/bin/env bash
 # step4b-hermes-audit01.sh: run once on audit01 as shellcore (./step4b-hermes-audit01.sh).
 # Installs Hermes for the audit user, so the agent works the lab directly with audit's
@@ -455,18 +444,14 @@ Expect `Name: hermes-agent` with a version, the `~/.local/bin/hermes` link, and 
 
 Then log Hermes in to your Claude and ChatGPT subscriptions **as audit**. This is interactive and needs a browser, so it is the one part that is not scripted:
 
-**audit01**
-
-```bash
+```bash {title="audit01"}
 sudo -iu audit
 hermes model
 ```
 
 In `hermes model`, choose Anthropic and its subscription login (not an API key), and follow the sign-in link it prints in your browser on corsair. Run `hermes model` again for OpenAI and its ChatGPT subscription login. The provider you finish on becomes the default. Then check that Hermes can reach the lab itself, still as audit:
 
-**audit01, still as audit**
-
-```bash
+```bash {title="audit01, still as audit"}
 kinit -kt ~/krb5.keytab svc-audit@AD.SHELLCORE.NET
 Q='Run: ssh dc01 hostname, and ~/psrp/bin/python ~/dc-query.py dc01'
 Q+=" '(Get-ADDomain).DNSRoot'. Report both outputs exactly."
@@ -480,9 +465,7 @@ It must report `DC01` and `ad.shellcore.net`, which proves the agent can reach t
 
 Hermes has a built-in browser dashboard: chat, sessions, model and key settings, and scheduled jobs. It needs two optional pip extras and listens on 127.0.0.1:9119, so it is reachable only on audit01 itself; you open it from corsair through an SSH tunnel. Save this on audit01 as `hermes-dashboard-audit01.sh` and run it as your normal user:
 
-**audit01: hermes-dashboard-audit01.sh**
-
-```bash
+```bash {title="audit01: hermes-dashboard-audit01.sh"}
 #!/usr/bin/env bash
 # hermes-dashboard-audit01.sh: run once on audit01 as shellcore (./hermes-dashboard-audit01.sh).
 # Adds Hermes's built-in web dashboard to audit's install and runs it as a service on
@@ -527,9 +510,7 @@ ss -tln | grep 9119 || echo "not listening yet: journalctl -u hermes-dashboard -
 
 Expect the service `active (running)` and a line listening on `127.0.0.1:9119`. To open it, run this on corsair and leave that terminal open. It looks up audit01's address on libvirt's `default` network (the temporary NIC from [Section 9.2](/build/phase-9-audit-box/#optional-configure-over-ssh-from-corsair-instead-of-the-console), which is how corsair reaches audit01 at all) and tunnels port 9119 to corsair:
 
-**corsair: hermes-tunnel.sh**
-
-```bash
+```bash {title="corsair: hermes-tunnel.sh"}
 #!/usr/bin/env bash
 # hermes-tunnel.sh: run on corsair as your normal user (./hermes-tunnel.sh).
 # Finds audit01's address on libvirt's default network and tunnels the Hermes dashboard
@@ -553,9 +534,7 @@ Then browse to `http://127.0.0.1:9119` on corsair. Ctrl+C in the tunnel terminal
 
 Claude Code is the nightly auditor (9.6); the Codex CLI is there for interactive audit work with ChatGPT. Both go in for `audit`, so they have the same SSH, WinRM and keytab access as the collectors. Each uses its vendor's official installer, which installs into audit's home. Save this on audit01 as `step4c-clis-audit01.sh` and run it as your normal user:
 
-**audit01: step4c-clis-audit01.sh**
-
-```bash
+```bash {title="audit01: step4c-clis-audit01.sh"}
 #!/usr/bin/env bash
 # step4c-clis-audit01.sh: run once on audit01 as shellcore (./step4c-clis-audit01.sh).
 # Installs Claude Code and the OpenAI Codex CLI for the audit user, with each vendor's
@@ -582,18 +561,14 @@ sudo -iu audit bash -lc 'command -v claude codex; claude --version; codex --vers
 
 Expect two paths under `/home/audit/.local/bin` (or wherever the Codex installer reports) and a version number from each. Then sign both in to your subscriptions as audit. audit01 has no browser, so each prints a link to open in your browser on corsair:
 
-**audit01**
-
-```bash
+```bash {title="audit01"}
 sudo -iu audit
 claude
 ```
 
 Claude Code starts its login on first run: choose your Claude subscription account, open the link it prints, approve, and paste the code back. Type `/exit` when it is signed in. Then Codex, with its device-code login for machines without a browser:
 
-**audit01, still as audit**
-
-```bash
+```bash {title="audit01, still as audit"}
 codex login --device-auth
 codex login status
 exit
@@ -605,9 +580,7 @@ Device-code login has to be switched on first in your ChatGPT account's security
 
 Before the nightly run depends on it, check that Claude Code, signed in as audit, can run commands against the lab itself: one over SSH to dc01, one AD query over WinRM. It gets only the two tools the test needs, the same way the nightly run in 9.6 gets only its allowlist. Run on audit01 as your normal user:
 
-**audit01**
-
-```bash
+```bash {title="audit01"}
 sudo -iu audit bash <<'END'
 kinit -kt ~/krb5.keytab svc-audit@AD.SHELLCORE.NET
 ~/.local/bin/claude -p "Run: ssh dc01 hostname. Then run: ~/psrp/bin/python ~/dc-query.py dc01 \
@@ -638,9 +611,7 @@ One script ties it together. Every night at 02:30 a systemd timer runs `/opt/aud
 
 Save this on audit01 as `step5-nightly-audit01.sh` and run it as your normal user. It installs everything, runs one audit in the foreground (about 10 minutes of collection, then however long Claude Code works), and then enables the timer:
 
-**audit01: step5-nightly-audit01.sh**
-
-```bash
+```bash {title="audit01: step5-nightly-audit01.sh"}
 #!/usr/bin/env bash
 # step5-nightly-audit01.sh: run once on audit01 as shellcore (./step5-nightly-audit01.sh).
 # Installs the nightly audit: collectors and scanners for a fixed baseline, then Claude Code
@@ -799,9 +770,7 @@ Because audit output and attack output share a format and a lab, you can close t
 
 The `clean-tiered` snapshot from 5.6 predates this whole phase. Reverting to it would remove svc-audit's SSH and JEA setup from every host, and audit01 would not have a snapshot at all. So take a new baseline that includes audit01, and branch Phase 7 off it. Shut everything down with the [Operations](/build/operations/) stop block, check that `sudo virsh list --all` shows every VM `shut off`, then:
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 for vm in fw01 dc01 dc02 ca01 fs01 sql01 lnx01 audit01; do
   sudo virsh snapshot-create-as --domain "$vm" --name clean-audited \
     --description "clean tiered lab plus Phase 9 auditing"

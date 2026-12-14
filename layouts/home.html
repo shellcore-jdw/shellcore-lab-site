@@ -1,17 +1,59 @@
 {{ define "main" }}
-<div class="wrap">
-  <article class="prose">
+{{- $groups := partialCached "nav-groups.html" "groups" }}
+{{- $runbook := index $groups 1 }}{{ $audit := index $groups 2 }}{{ $log := index $groups 3 }}
+{{- $words := 0 }}{{ range $runbook.pages }}{{ $words = add $words .WordCount }}{{ end }}
+<section class="hero" aria-labelledby="hero-h">
+  <div class="hero-text">
+    <p class="eyebrow">Homelab · Active Directory · Security</p>
+    <h1 id="hero-h">{{ site.Params.tagline }}</h1>
+    <p class="hero-lede">{{ .Description }}</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="{{ (index $runbook.pages 0).RelPermalink }}">{{ partial "icon.html" "book" }} Read the runbook</a>
+      <a class="btn" href="{{ "/findings/" | relURL }}">{{ partial "icon.html" "bug" }} What the audit found</a>
+      <a class="btn btn-ghost" href="{{ "/lessons/" | relURL }}">What went wrong {{ partial "icon.html" "arrow-right" }}</a>
+    </div>
+    <dl class="stats">
+      <div><dt>Runbook</dt><dd>{{ len $runbook.pages }} pages</dd><span>{{ lang.FormatNumberCustom 0 (math.Round (div $words 1000.0)) }}k words, every command</span></div>
+      <div><dt>Audit findings</dt><dd>14</dd><span>from the first full audit</span></div>
+      <div><dt>Fixed</dt><dd>10</dd><span>2 partly, 1 unverifiable read-only</span></div>
+      <div><dt>Regressions caught</dt><dd>2</dd><span>by the nightly audit itself</span></div>
+    </dl>
+  </div>
+  <figure class="hero-figure">
+    <img src="{{ "img/network.svg" | relURL }}" alt="The lab network: fw01 routes between SERVERS, CLIENTS, MGMT and ATTACK; hosts are tagged Tier 0, 1 or 2." width="720" height="460">
+    <figcaption>Four isolated segments, one firewall between them, three admin tiers. <a href="{{ "/lab/" | relURL }}">About the lab</a></figcaption>
+  </figure>
+</section>
+
+<section class="paths" aria-labelledby="paths-h">
+  <h2 id="paths-h">Where to start</h2>
+  <ul class="path-cards">
+    <li><a href="{{ "/lab/" | relURL }}"><span class="pc-icon">{{ partial "icon.html" "server" }}</span><span class="pc-title">The lab</span><span class="pc-desc">The design in five minutes: networks, hosts, tiers, and what each part is for.</span></a></li>
+    <li><a href="{{ "/build/" | relURL }}"><span class="pc-icon">{{ partial "icon.html" "book" }}</span><span class="pc-title">The runbook</span><span class="pc-desc">Build it yourself, phase by phase, from an empty host to forest recovery and attack.</span></a></li>
+    <li><a href="{{ "/audit/" | relURL }}"><span class="pc-icon">{{ partial "icon.html" "shield" }}</span><span class="pc-title">How the audit works</span><span class="pc-desc">An AI agent on its own box, an account that can read everything and change nothing.</span></a></li>
+    <li><a href="{{ "/lessons/" | relURL }}"><span class="pc-icon">{{ partial "icon.html" "bug" }}</span><span class="pc-title">Lessons</span><span class="pc-desc">The regressions and mistakes, each as symptom, evidence, cause and fix.</span></a></li>
+  </ul>
+</section>
+
+<div class="home-cols">
+  <section class="home-about prose" aria-label="About this project">
     {{ .Content }}
-  </article>
-  <section class="cards" aria-label="Pages">
-    {{- range site.Menus.main }}
-      {{- with .Page }}{{ if not .IsHome }}
-    <a class="card" href="{{ .RelPermalink }}">
-      <h2>{{ .LinkTitle }}</h2>
-      {{ with .Description }}<p>{{ . }}</p>{{ end }}
-    </a>
-      {{- end }}{{ end }}
-    {{- end }}
   </section>
+  <aside class="home-side">
+    <section aria-labelledby="latest-h">
+      <h2 id="latest-h">Latest from the log</h2>
+      <ol class="mini-list">
+      {{- range first 3 (after 1 $log.pages) }}
+        <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan 2006" }}</time></li>
+      {{- end }}
+      </ol>
+    </section>
+    <section aria-labelledby="audit-h">
+      <h2 id="audit-h">The audit, in order</h2>
+      <ol class="mini-list numbered">
+      {{- range $audit.pages }}<li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></li>{{ end }}
+      </ol>
+    </section>
+  </aside>
 </div>
 {{ end }}

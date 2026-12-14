@@ -1,9 +1,20 @@
-{{- with .CurrentSection }}{{ if not .IsHome }}
-{{- $pages := .Pages.ByWeight }}
-{{- if gt (len $pages) 1 }}
-<nav class="pager" aria-label="In this section">
-  {{- with $pages.Prev $ }}<a class="prev" href="{{ .RelPermalink }}"><span>Previous</span>{{ .LinkTitle }}</a>{{ end }}
-  {{- with $pages.Next $ }}<a class="next" href="{{ .RelPermalink }}"><span>Next</span>{{ .LinkTitle }}</a>{{ end }}
+{{- $all := partialCached "nav-order.html" "order" }}
+{{- $i := -1 }}{{ range $k, $v := $all }}{{ if eq $v $ }}{{ $i = $k }}{{ end }}{{ end }}
+{{- if ge $i 0 }}
+{{- $prev := cond (gt $i 0) (index $all (sub $i 1)) nil }}
+{{- $next := cond (lt (add $i 1) (len $all)) (index $all (add $i 1)) nil }}
+<nav class="pager" aria-label="Previous and next page">
+  {{- with $prev }}
+  <a class="pager-link prev" href="{{ .RelPermalink }}" rel="prev">
+    <span class="pager-dir">{{ partial "icon.html" "arrow-left" }} Previous</span>
+    <span class="pager-title">{{ if .IsHome }}Home{{ else }}{{ .LinkTitle }}{{ end }}</span>
+  </a>
+  {{- end }}
+  {{- with $next }}
+  <a class="pager-link next" href="{{ .RelPermalink }}" rel="next">
+    <span class="pager-dir">Next {{ partial "icon.html" "arrow-right" }}</span>
+    <span class="pager-title">{{ .LinkTitle }}</span>
+  </a>
+  {{- end }}
 </nav>
 {{- end }}
-{{- end }}{{ end -}}

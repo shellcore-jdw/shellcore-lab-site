@@ -1,5 +1,6 @@
 ---
 title: The audit
+linkTitle: How the audit works
 description: A box on its own network, an account that can read everything and change nothing, and an AI agent that investigates the domain every night.
 sources:
   - title: AD Lab Build Runbook (my own build document)

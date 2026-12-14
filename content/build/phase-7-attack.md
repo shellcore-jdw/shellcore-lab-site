@@ -1,5 +1,6 @@
 ---
 title: 'Phase 7. Attack and fix'
+linkTitle: '7. Attack and fix'
 description: The offensive phase lives in its own companion document; this is where it plugs into the build, and which snapshot to branch it from.
 weight: 90
 sources:

@@ -1,5 +1,6 @@
 ---
 title: 'Phase 4. Administration: identity'
+linkTitle: '4a. Accounts and tiering'
 description: Tiered admin accounts and Protected Users, department users and groups from a CSV, AGDLP, and the domain and fine-grained password policies.
 weight: 60
 sources:
@@ -32,9 +33,7 @@ The tier model keeps credentials that control the domain (Tier 0) from ever bein
 an attacker can easily reach (Tier 2 workstations). Most real AD compromises are a Domain Admin who
 logged on to a workstation.
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 $base = "DC=ad,DC=shellcore,DC=net"
 $pw = Read-Host -AsSecureString "Initial password"
 New-ADUser -Name "Shellcore Admin" -SamAccountName "sadmin" `
@@ -108,15 +107,11 @@ The Tier 0 machines get their own deny lists, which keep Tier 1 and Tier 2 off t
 
 Create the working folder (used here and through Phase 6) and a CSV on dc01 at `C:\Lab\users.csv`:
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 New-Item -ItemType Directory -Path C:\Lab -Force
 ```
 
-**C:\Lab\users.csv**
-
-```text
+```text {title="C:\Lab\users.csv"}
 GivenName,Surname,SamAccountName,Department,Title
 Ana,Ortiz,aortiz,Finance,Accountant
 Marcus,Bell,mbell,Finance,Finance Manager
@@ -128,9 +123,7 @@ Erin,Walsh,ewalsh,Service,Service Advisor
 Raj,Patel,rpatel,Service,Service Manager
 ```
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 $base = "DC=ad,DC=shellcore,DC=net"
 $pw = Read-Host -AsSecureString "Initial password"
 $users = Import-Csv -Path C:\Lab\users.csv
@@ -154,9 +147,7 @@ Get-ADUser -Filter * -SearchBase "OU=Users,OU=Corp,$base" -Properties Department
 
 ### Everyday user administration to practice
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 Unlock-ADAccount -Identity aortiz
 Set-ADAccountPassword -Identity aortiz -Reset `
   -NewPassword (Read-Host -AsSecureString "New password")
@@ -176,9 +167,7 @@ Move-ADObject -Identity (Get-ADUser tnguyen).DistinguishedName `
 > the Responder capture in [7.6](/build/phase-7-attack/), and tnguyen is left disabled (move him back
 > out of OU=Finance too if you want him tidy).
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 Set-ADUser -Identity aortiz -ChangePasswordAtLogon $false
 Enable-ADAccount -Identity tnguyen
 ```
@@ -203,9 +192,7 @@ is a good interview story.
 **P**ermissions are granted to the Domain Local groups. You build it for real on fs01 in
 [Phase 5](/build/phase-5-services/).
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 $g = "OU=Groups,OU=Corp,DC=ad,DC=shellcore,DC=net"
 New-ADGroup -Name "DL-Share-Finance-RW" -GroupScope DomainLocal -GroupCategory Security -Path $g
 New-ADGroup -Name "DL-Share-Finance-RO" -GroupScope DomainLocal -GroupCategory Security -Path $g
@@ -223,9 +210,7 @@ Add-ADGroupMember -Identity "DL-Share-Finance-RO" -Members "GG-Sales-Users"
 The domain-wide policy lives in the Default Domain Policy. Set it to current guidance: long passwords,
 lockout, and no forced periodic rotation for normal users.
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 Set-ADDefaultDomainPasswordPolicy -Identity "ad.shellcore.net" `
   -MinPasswordLength 14 -PasswordHistoryCount 24 -ComplexityEnabled $true `
   -MaxPasswordAge 0.00:00:00 `
@@ -242,9 +227,7 @@ Get-ADDefaultDomainPasswordPolicy
 
 ### Fine-grained password policy for admins
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 New-ADFineGrainedPasswordPolicy -Name "PSO-Tier0" -Precedence 10 `
   -MinPasswordLength 20 -PasswordHistoryCount 24 -ComplexityEnabled $true `
   -MaxPasswordAge 180.00:00:00 -MinPasswordAge 1.00:00:00 -ReversibleEncryptionEnabled $false `
@@ -262,9 +245,7 @@ account ([Section 5.3](/build/phase-5-services/)) can have a short, crackable pa
 weakening the whole domain. This is realistic. Service accounts often sit under laxer policies, which is
 exactly why they are prime Kerberoasting targets.
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 New-ADGroup -Name "GG-ServiceAccounts" -GroupScope Global -GroupCategory Security `
   -Path "OU=Groups,OU=Corp,DC=ad,DC=shellcore,DC=net"
 New-ADFineGrainedPasswordPolicy -Name "PSO-ServiceAccounts" -Precedence 20 `

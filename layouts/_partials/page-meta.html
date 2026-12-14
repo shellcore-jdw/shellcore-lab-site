@@ -1,0 +1,11 @@
+<p class="page-meta">
+  {{- if and .IsPage (eq .Section "log") }}
+  <span>{{ partial "icon.html" "calendar" }}<time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time></span>
+  {{- end }}
+  {{- if not .Lastmod.IsZero }}
+  <span>{{ partial "icon.html" "clock" }}Updated <time datetime="{{ .Lastmod.Format "2006-01-02" }}">{{ .Lastmod.Format "2 Jan 2006" }}</time></span>
+  {{- end }}
+  {{- if gt .WordCount 0 }}
+  <span>{{ partial "icon.html" "book" }}{{ .ReadingTime }} min read · {{ lang.FormatNumberCustom 0 .WordCount }} words</span>
+  {{- end }}
+</p>

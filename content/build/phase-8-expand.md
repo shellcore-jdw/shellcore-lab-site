@@ -1,5 +1,6 @@
 ---
 title: 'Phase 8. Expand'
+linkTitle: '8. Expand'
 description: A child domain, a second forest with a trust, GOAD, and rebuilding the lab from code. Optional, and off the critical path.
 weight: 100
 sources:
@@ -26,9 +27,7 @@ sources:
 
 Create devdc01 from the server base, with a generation ID like every DC:
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo qemu-img create -f qcow2 \
   -b /var/lib/libvirt/images/base-ws2025.qcow2 -F qcow2 \
   /var/lib/libvirt/images/devdc01.qcow2
@@ -52,15 +51,11 @@ virt-viewer --reconnect --wait --connect qemu:///system devdc01
 
 Finish first-run setup and set the local Administrator password, then:
 
-**devdc01**
-
-```powershell
+```powershell {title="devdc01"}
 Rename-Computer -NewName DEVDC01 -Restart
 ```
 
-**devdc01 (after the rename reboot)**
-
-```powershell
+```powershell {title="devdc01 (after the rename reboot)"}
 New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 10.10.10.50 -PrefixLength 24 `
   -DefaultGateway 10.10.10.1
 Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 10.10.10.10,10.10.10.11
@@ -76,9 +71,7 @@ You now have `dev.ad.shellcore.net` with an automatic two-way transitive trust. 
 
 ## 8.2 A second forest and a trust
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 printf '<network>\n  <name>lab-partner</name>\n</network>\n' > /tmp/lab-partner.xml
 sudo virsh net-define /tmp/lab-partner.xml
 sudo virsh net-start lab-partner
@@ -95,9 +88,7 @@ The `--update` flag hot-adds the NIC to the running fw01; without it the interfa
 
 Then build pdc01 on the new segment:
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo qemu-img create -f qcow2 \
   -b /var/lib/libvirt/images/base-ws2025.qcow2 -F qcow2 \
   /var/lib/libvirt/images/pdc01.qcow2
@@ -121,15 +112,11 @@ virt-viewer --reconnect --wait --connect qemu:///system pdc01
 
 Finish first-run setup and set the local Administrator password, then create the `partner.internal` forest (NetBIOS PARTNER):
 
-**pdc01**
-
-```powershell
+```powershell {title="pdc01"}
 Rename-Computer -NewName PDC01 -Restart
 ```
 
-**pdc01 (after the rename reboot)**
-
-```powershell
+```powershell {title="pdc01 (after the rename reboot)"}
 New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 10.10.40.10 -PrefixLength 24 `
   -DefaultGateway 10.10.40.1
 Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 127.0.0.1
@@ -141,16 +128,12 @@ Install-ADDSForest -DomainName "partner.internal" -DomainNetbiosName "PARTNER" -
 
 After the promotion reboot, make each forest resolve the other:
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 Add-DnsServerConditionalForwarderZone -Name "partner.internal" -MasterServers 10.10.40.10 `
   -ReplicationScope Forest
 ```
 
-**pdc01**
-
-```powershell
+```powershell {title="pdc01"}
 Add-DnsServerConditionalForwarderZone -Name "ad.shellcore.net" `
   -MasterServers 10.10.10.10,10.10.10.11 -ReplicationScope Forest
 ```
@@ -163,9 +146,7 @@ To enumerate and attack the trust from Debian, give the attacker a path to PARTN
 
 - On the attacker, a static route for the new segment (persist it in the `/etc/network/interfaces.d/lab` stanza from 7.1):
 
-**attacker**
-
-```bash
+```bash {title="attacker"}
 sudo ip route add 10.10.40.0/24 via 10.10.99.1
 # persistent form, add next to the 7.1 routes:
 #   up ip route add 10.10.40.0/24 via 10.10.99.1

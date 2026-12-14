@@ -4,16 +4,18 @@
 <head>
   {{ partial "head.html" . }}
 </head>
-<body>
+<body class="{{ if .IsHome }}page-home{{ else }}page-doc{{ end }}">
   <a class="skip" href="#main">Skip to content</a>
-  <header class="site-header">
-    {{ partial "header.html" . }}
-  </header>
-  <main id="main">
-    {{ block "main" . }}{{ end }}
-  </main>
-  <footer class="site-footer">
-    {{ partial "footer.html" . }}
-  </footer>
+  {{ partial "header.html" . }}
+  <div class="shell{{ if .IsHome }} shell-home{{ end }}">
+    {{ if not .IsHome }}{{ partial "sidebar.html" . }}{{ end }}
+    <main id="main" tabindex="-1">
+      {{ block "main" . }}{{ end }}
+    </main>
+  </div>
+  {{ partial "footer.html" . }}
+  {{ partial "search.html" . }}
+  {{- $js := resources.Get "js/site.js" | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha256" }}
+  <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
 </body>
 </html>

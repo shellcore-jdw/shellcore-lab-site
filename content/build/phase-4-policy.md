@@ -1,5 +1,6 @@
 ---
 title: 'Phase 4. Administration: Group Policy, LAPS and delegation'
+linkTitle: '4b. Group Policy, LAPS, delegation'
 description: Sixteen GPOs built mostly by script, the tier rules Windows itself enforces, a unique rotating local admin password on every machine, and a help desk that can reset passwords and nothing else.
 weight: 61
 sources:
@@ -52,9 +53,7 @@ so two machines can show different settings. A **Central Store** in SYSVOL gives
 domain one shared, version-matched set, and SYSVOL replication carries it to dc02. Create it once, on
 dc01:
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 Copy-Item -Path C:\Windows\PolicyDefinitions `
   -Destination "\\ad.shellcore.net\SYSVOL\ad.shellcore.net\Policies\" -Recurse
 Get-ChildItem -Path "\\ad.shellcore.net\SYSVOL\ad.shellcore.net\Policies\PolicyDefinitions" `
@@ -78,9 +77,7 @@ skipped and the firewall rules are replaced.
 [4.2](/build/phase-4-identity/#42-departments-users-and-groups-at-scale) first, since later parts
 reference the tier and department groups.
 
-**C:\Lab\Build-GPOs.ps1, part 1 of 4**
-
-```powershell
+```powershell {title="C:\Lab\Build-GPOs.ps1, part 1 of 4"}
 # Build-GPOs.ps1
 # Run on dc01 in an elevated PowerShell as SHELLCORE\Administrator.
 #
@@ -162,9 +159,7 @@ Set-GPLink -Name "C-Sec-DC-Baseline" -Target $dcs -Order 1 | Out-Null
 policy, the service start type, and inbound firewall rules for WinRM and WMI that only accept the admin
 subnets in `$adminNets`. Edit that variable in part 1 if you remote from somewhere else.
 
-**C:\Lab\Build-GPOs.ps1, part 2 of 4**
-
-```powershell
+```powershell {title="C:\Lab\Build-GPOs.ps1, part 2 of 4"}
 # =====================================================================================
 # 2. C-Sec-DisableLLMNR
 #    Admin Templates > Network > DNS Client > Turn off multicast name resolution = Enabled
@@ -214,9 +209,7 @@ New-NetFirewallRule -PolicyStore $wrStore -Name "Lab-WMI-WINMGMT-In" `
 LAPS policies used in [Section 4.6](#46-windows-laps). Firewall rules and profiles go straight into a
 GPO by naming it as the policy store, `ad.shellcore.net\<GPO name>`.
 
-**C:\Lab\Build-GPOs.ps1, part 3 of 4**
-
-```powershell
+```powershell {title="C:\Lab\Build-GPOs.ps1, part 3 of 4"}
 # =====================================================================================
 # 4. C-WS-Firewall
 #    All three profiles on, inbound blocked by default, outbound allowed.
@@ -269,9 +262,7 @@ foreach ($gpo in $serverLaps.Keys) {
 
 **Part 4** prints what is now linked where:
 
-**C:\Lab\Build-GPOs.ps1, part 4 of 4**
-
-```powershell
+```powershell {title="C:\Lab\Build-GPOs.ps1, part 4 of 4"}
 # =====================================================================================
 # 6. Report
 # =====================================================================================
@@ -291,9 +282,7 @@ cannot write (the ones in the next section); it is not reprinted here to avoid d
 Run the script from an elevated PowerShell as `SHELLCORE\Administrator`. If you copied the file in from
 another machine, unblock it first:
 
-**dc01 (elevated)**
-
-```powershell
+```powershell {title="dc01 (elevated)"}
 Unblock-File -Path C:\Lab\Build-GPOs.ps1
 Set-Location -Path C:\Lab
 .\Build-GPOs.ps1
@@ -339,9 +328,7 @@ other servers, and it keeps the policy consistent for any down-level host.
    policy setting**, choose **Enabled**, click OK.
 3. Double-click **Microsoft network client: Digitally sign communications (always)** and do the same.
 
-**ws01 check: both should say True**
-
-```powershell
+```powershell {title="ws01 check: both should say True"}
 gpupdate /force
 Get-SmbServerConfiguration | Select-Object RequireSecuritySignature
 Get-SmbClientConfiguration | Select-Object RequireSecuritySignature
@@ -385,9 +372,7 @@ For **C-Sec-DenyTier-Servers**:
 For **C-Sec-DenyTier-Workstations**, do exactly the same, but add `GG-Tier0-Admins` and
 `GG-Tier1-Admins`.
 
-**ws01 check: the first is refused, the second opens a window**
-
-```text
+```text {title="ws01 check: the first is refused, the second opens a window"}
 gpupdate /force
 runas /user:SHELLCORE\adm-t0-sadmin cmd
 runas /user:SHELLCORE\adm-t2-sadmin cmd
@@ -532,9 +517,7 @@ has no job on a DC, is a well-known way to coerce a DC into authenticating to an
 First check that no client binds to LDAP without signing, because once signing is required those binds
 fail. Event 2887 counts them; run this on dc01:
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 Get-ADDomainController -Filter * | ForEach-Object {
   Invoke-Command -ComputerName $_.HostName -ScriptBlock {
     $n = @(Get-WinEvent -FilterHashtable @{ LogName = 'Directory Service'; Id = 2887
@@ -606,27 +589,21 @@ Spooler is a coercion path.
 When all of them are configured, back every GPO up. On a future rebuild, `Import-GPO` from this backup
 replaces every click above.
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 New-Item -ItemType Directory -Path C:\GPOBackups -Force
 Backup-GPO -All -Path C:\GPOBackups
 ```
 
 ### Troubleshoot and report
 
-**ws01**
-
-```powershell
+```powershell {title="ws01"}
 New-Item -ItemType Directory -Path C:\Lab -Force   # C:\Lab existed only on dc01 until now
 gpupdate /force
 gpresult /r
 gpresult /h C:\Lab\gpresult.html
 ```
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 Get-GPOReport -All -ReportType Html -Path C:\Lab\all-gpos.html
 Get-GPResultantSetOfPolicy -Computer ws01 -ReportType Html -Path C:\Lab\rsop-ws01.html
 ```
@@ -656,9 +633,7 @@ machine a unique rotating password stored in AD.
 > client first, that is fine: re-run `gpupdate /force` and `Invoke-LapsPolicyProcessing` on it
 > afterward.
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 Update-LapsADSchema -Verbose
 Set-LapsADComputerSelfPermission -Identity "OU=Workstations,OU=Corp,DC=ad,DC=shellcore,DC=net"
 Set-LapsADReadPasswordPermission `
@@ -670,9 +645,7 @@ Then grant the server permissions. Every server needs the self-permission so it 
 password; Tier 1 gets read on the member servers. ca01 needs no extra read grant, because its password is
 encrypted to Domain Admins, who already have it.
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 $srv   = "OU=Servers,OU=Corp,DC=ad,DC=shellcore,DC=net"
 $t0srv = "OU=Servers,OU=Tier0,OU=Admin,DC=ad,DC=shellcore,DC=net"
 Set-LapsADComputerSelfPermission -Identity $srv
@@ -711,9 +684,7 @@ choices deserve a closer look.
 Then make **both** workstations rotate and back up a password, so each one has something to read. Run
 this elevated on ws01, then again on ws02:
 
-**ws01, then ws02**
-
-```powershell
+```powershell {title="ws01, then ws02"}
 gpupdate /force
 Invoke-LapsPolicyProcessing
 Get-LapsDiagnostics
@@ -722,9 +693,7 @@ Get-LapsDiagnostics
 Prove that Tier 2 can actually decrypt. On ws01, open a shell as the Tier 2 admin and read another
 workstation's password:
 
-**ws01 (second line runs in the new adm-t2-sadmin window)**
-
-```powershell
+```powershell {title="ws01 (second line runs in the new adm-t2-sadmin window)"}
 runas /user:SHELLCORE\adm-t2-sadmin powershell
 Get-LapsADPassword -Identity WS02 -AsPlainText
 ```
@@ -737,18 +706,14 @@ Get-LapsADPassword -Identity WS02 -AsPlainText
 > logon. Confirm a password exists at all from **dc01** (which has the AD module) with
 > `Get-ADComputer WS02 -Properties msLAPS-PasswordExpirationTime`.
 
-**ws01, elevated (forces an immediate rotation)**
-
-```powershell
+```powershell {title="ws01, elevated (forces an immediate rotation)"}
 Reset-LapsPassword
 ```
 
 Once the member servers exist (Phase 5), prove the server side the same way, as the Tier 1 admin. Sign
 in to fs01 as `adm-t1-sadmin` and run:
 
-**fs01, as adm-t1-sadmin**
-
-```powershell
+```powershell {title="fs01, as adm-t1-sadmin"}
 Get-LapsADPassword -Identity FS01, SQL01 |
   Format-Table ComputerName, Account, DecryptionStatus, ExpirationTimestamp
 ```
@@ -771,9 +736,7 @@ Expect `Administrator` and `Success` on both rows. This does not print the passw
 Give the help desk exactly what it needs: reset passwords and unlock accounts for normal users, and
 nothing else. Create a group first, then grant the rights on the Users OU.
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 New-ADGroup -Name "GG-Helpdesk" -GroupScope Global -GroupCategory Security `
   -Path "OU=Groups,OU=Corp,DC=ad,DC=shellcore,DC=net"
 Add-ADGroupMember -Identity "GG-Helpdesk" -Members "dreyes"
@@ -788,9 +751,7 @@ dsacls $ou | Select-String "Helpdesk"
 right (Reset Password), and `RPWP` is read plus write on one attribute. Install RSAT once as a local admin
 (it needs elevation that dreyes does not have):
 
-**ws01 as a local admin (labadmin or adm-t2-sadmin)**
-
-```powershell
+```powershell {title="ws01 as a local admin (labadmin or adm-t2-sadmin)"}
 Add-WindowsCapability -Online -Name Rsat.ActiveDirectory.DS-LDS.Tools~~~~0.0.1.0
 ```
 
@@ -799,9 +760,7 @@ Now test as dreyes. First set a known password for her, since the bulk import in
 initial password that nothing recorded. Do this as a **Domain Admin**, because adm-t2 has no rights over
 a domain account:
 
-**dc01, as a Domain Admin**
-
-```powershell
+```powershell {title="dc01, as a Domain Admin"}
 Set-ADAccountPassword -Identity dreyes -Reset `
   -NewPassword (Read-Host -AsSecureString "New password for dreyes")
 Set-ADUser -Identity dreyes -ChangePasswordAtLogon $false
@@ -815,9 +774,7 @@ The second line matters: `runas` cannot perform a forced password change, so a m
 the logon fail with error 1907. Then open a shell as dreyes on ws01 and run the two resets. The first
 must work, the second must fail:
 
-**ws01 (lines 2 to 5 run in the new dreyes window)**
-
-```powershell
+```powershell {title="ws01 (lines 2 to 5 run in the new dreyes window)"}
 runas /user:SHELLCORE\dreyes powershell
 Set-ADAccountPassword -Identity aortiz -Reset `
   -NewPassword (Read-Host -AsSecureString "New 14+ char password")

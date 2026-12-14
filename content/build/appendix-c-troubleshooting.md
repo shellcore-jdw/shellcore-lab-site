@@ -1,5 +1,6 @@
 ---
 title: 'Appendix C. Troubleshooting'
+linkTitle: 'C. Troubleshooting'
 description: Symptom, likely cause and fix for the problems this build actually hits, from Windows setup to the audit pipeline.
 weight: 150
 sources:

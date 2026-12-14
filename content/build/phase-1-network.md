@@ -1,5 +1,6 @@
 ---
 title: Phase 1. Network and firewall
+linkTitle: '1. Network and firewall'
 description: Four isolated virtual switches and an OPNsense firewall that is the only way between them.
 weight: 30
 sources:
@@ -19,9 +20,7 @@ A libvirt network with no `<ip>` and no `<forward>` element is a bare Linux brid
 address on it, so the host cannot be reached from the lab and the lab cannot reach your home LAN except
 through fw01's WAN NAT.
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 for net in lab-servers lab-clients lab-attack lab-mgmt; do
   printf '<network>\n  <name>%s</name>\n</network>\n' "$net" > "/tmp/$net.xml"
   sudo virsh net-define "/tmp/$net.xml"
@@ -41,9 +40,7 @@ those bridges have **no** IPv4 address. Also check that libvirt's built-in `defa
 NIC order matters. OPNsense names them `vtnet0` to `vtnet4` in the order they are attached. The fifth
 NIC below, lab-mgmt, becomes `vtnet4`.
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo virt-install \
   --name fw01 \
   --memory 4096 \
@@ -87,9 +84,7 @@ live session, the next reboot throws all of it away. The tell is a blue banner o
 5. When the installer finishes and reboots, power the VM off from the host before ejecting the ISO.
    Ejecting while it runs only edits the saved config, so it would boot back into the DVD first:
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo virsh destroy fw01
 sudo virsh domblklist fw01 --details
 sudo virt-xml fw01 --edit target=<cdrom-target> --disk path=
@@ -130,9 +125,7 @@ Then option **2) Set interface IP address** for LAN: `10.10.10.1/24`, no upstrea
 WAN should already have a 192.168.122.x address from libvirt's NAT. Test from the console shell
 (option 8):
 
-**fw01 shell**
-
-```text
+```text {title="fw01 shell"}
 ping -c 3 1.1.1.1
 drill opnsense.org
 ```

@@ -1,5 +1,6 @@
 ---
 title: 'Phase 9. LLM-assisted auditing: audit01, svc-audit and host access'
+linkTitle: '9a. audit01 and host access'
 description: Build audit01 on its own segment, give it a read-only domain identity, and push SSH key access and a JEA endpoint to every Windows host.
 weight: 110
 sources:
@@ -47,9 +48,7 @@ The scanners give a fixed pass/fail baseline; the auditor investigates around it
 
 Create audit01 on the MGMT segment. On its own segment, its traffic to the other VMs crosses fw01, so the read-only firewall rule and egress monitoring actually apply.
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo virt-install --name audit01 --memory 8192 --vcpus 4 \
   --disk path=/var/lib/libvirt/images/audit01.qcow2,size=60,format=qcow2,bus=virtio \
   --network network=lab-mgmt,model=virtio \
@@ -77,9 +76,7 @@ If you did the above, skip the next block and go straight to **Join the domain**
 
 Configure it from the console with nmcli. Get the connection name from the NAME column of `nmcli connection show` first (on a minimal Rocky install it is usually the device name such as `enp1s0`, not `Wired connection 1`):
 
-**audit01 console**
-
-```bash
+```bash {title="audit01 console"}
 sudo hostnamectl set-hostname audit01.ad.shellcore.net
 nmcli connection show
 sudo nmcli connection modify "<connection-name>" \
@@ -96,9 +93,7 @@ nslookup dc01.ad.shellcore.net
 
 Same realm join as lnx01 ([Section 5.4](/build/phase-5-services/#54-linux-joined-to-ad-lnx01)), from the console:
 
-**audit01**
-
-```bash
+```bash {title="audit01"}
 sudo dnf install realmd sssd adcli oddjob oddjob-mkhomedir samba-common-tools krb5-workstation
 realm discover ad.shellcore.net
 sudo realm join --user=Administrator \
@@ -126,9 +121,7 @@ That NAT NIC fights the lab NIC in two ways, both of which strand the join until
 1. Its DHCP hands out `192.168.122.1` as a DNS server and NetworkManager puts it ahead of the DCs, so lookups for ad.shellcore.net fail. A negative `dns-priority` makes the lab NIC's DNS exclusive.
 2. Its DHCP default route wins, so packets to the DCs go into the NAT and die. An explicit route for the lab sends that traffic through fw01, without disturbing the NAT NIC your SSH rides on.
 
-**audit01 over SSH**
-
-```bash
+```bash {title="audit01 over SSH"}
 sudo nmcli connection modify "enp1s0" ipv4.dns-priority -10
 sudo nmcli connection modify "enp1s0" +ipv4.routes "10.10.0.0/16 10.10.50.1"
 sudo nmcli connection up enp1s0
@@ -139,9 +132,7 @@ realm discover ad.shellcore.net
 
 Then run the **Join the domain** block above over the same SSH session. When the join is confirmed, remove the throwaway NIC on corsair so audit01 is left reaching everything only across fw01. Keep it `--live` only, never `--config`, so it is gone on the next full poweroff and never lands in the `clean-audited` snapshot at the end of this phase:
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo virsh domiflist audit01               # find the MAC whose Source is 'default'
 sudo virsh detach-interface audit01 --type network --mac <that-mac> --live
 ```
@@ -157,9 +148,7 @@ After `realm list` confirms the join, install the tooling. audit01's job is to S
 
 Required for any collection at all:
 
-**audit01**
-
-```bash
+```bash {title="audit01"}
 sudo dnf install openssh-clients krb5-workstation \
   openscap-scanner scap-security-guide openscap-utils jq
 ```
@@ -173,9 +162,7 @@ sudo dnf install openssh-clients krb5-workstation \
 
 Adds the Linux host scanner and the impacket checks. Skip it for a lean auditor and add it when you want the extra coverage:
 
-**audit01**
-
-```bash
+```bash {title="audit01"}
 sudo dnf config-manager --set-enabled crb
 sudo dnf install epel-release
 sudo dnf install lynis git pipx
@@ -187,9 +174,7 @@ sudo dnf install lynis git pipx
 
 Create a dedicated local user to own the credentials and run the collectors, so their Kerberos ticket cache and keys belong to a non-login service identity rather than root or your own login. The rest of Phase 9 assumes this `audit` user:
 
-**audit01**
-
-```bash
+```bash {title="audit01"}
 sudo useradd --system --create-home --shell /bin/bash audit
 sudo -u audit ssh-keygen -t ed25519 -N '' -f /home/audit/.ssh/id_ed25519
 sudo chmod 600 /home/audit/.ssh/id_ed25519
@@ -200,9 +185,7 @@ The keypair is **required**: the design authenticates to the Windows targets by 
 
 If you took the full set, install impacket as the audit user now, so its command lands on that user's own PATH. Section 9.3 uses it to **verify** that svc-audit cannot DCSync, which is the proof the least-privilege identity actually holds; skip it and you skip that one verification:
 
-**audit01 (full set only)**
-
-```bash
+```bash {title="audit01 (full set only)"}
 sudo -iu audit pipx install impacket     # -> /home/audit/.local/bin/impacket-secretsdump
 ls -l /home/audit/.local/bin/impacket-secretsdump
 ```
@@ -214,9 +197,7 @@ ls -l /home/audit/.local/bin/impacket-secretsdump
 
 Write the SSH client config on audit01 now. Every collector then runs a plain `ssh dc01` and gets the right user and host name. Windows hosts log in as the domain-qualified `SHELLCORE\svc-audit` (Section 9.3 explains why), and lnx01 uses its local `audit` user (Section 9.4):
 
-**audit01**
-
-```bash
+```bash {title="audit01"}
 sudo tee /home/audit/.ssh/config > /dev/null <<'END'
 Host dc01 dc02 ca01 fs01 sql01 ws01 ws02
     HostName %h.ad.shellcore.net
@@ -237,9 +218,7 @@ Do the five steps below in order. Each one needs the one before it: the account 
 
 Create a standard domain account, `svc-audit`. It is not a gMSA, because Linux `kinit` cannot fetch a gMSA's rotating password. It reads everything and changes nothing.
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 New-ADUser -Name "svc-audit" -SamAccountName "svc-audit" `
   -Path "OU=Service Accounts,OU=Corp,DC=ad,DC=shellcore,DC=net" `
   -AccountPassword (Read-Host -AsSecureString "long random password") `
@@ -267,9 +246,7 @@ foreach ($c in "OU=Corp,$base", "OU=Admin,$base", "CN=Users,$base") {
 
 First prove you have svc-audit's password. It is the one you typed at the `long random password` prompt in Step 1. Run this on audit01 as your normal user, and type it when asked:
 
-**audit01**
-
-```bash
+```bash {title="audit01"}
 kinit svc-audit@AD.SHELLCORE.NET
 klist
 kdestroy
@@ -279,16 +256,12 @@ kdestroy
 
 Now write the keytab, owned by the `audit` user. `ktutil` is interactive. Run the first two lines, then **type** the three `ktutil:` lines one at a time. Do not paste them as a block: `addent` asks for the password, and whatever line arrives next becomes the password, so a pasted block silently stores the wrong one.
 
-**audit01**
-
-```bash
+```bash {title="audit01"}
 sudo rm -f /home/audit/krb5.keytab
 sudo ktutil
 ```
 
-**at the ktutil: prompt, one line at a time**
-
-```text
+```text {title="at the ktutil: prompt, one line at a time"}
 addent -password -p svc-audit@AD.SHELLCORE.NET -k 1 -e aes256-cts-hmac-sha1-96 -f
 wkt /home/audit/krb5.keytab
 quit
@@ -296,9 +269,7 @@ quit
 
 After the `addent` line it asks **Password for svc-audit@AD.SHELLCORE.NET:**. Type the password you just proved. The `-f` makes ktutil fetch the exact salt the DC uses for this account, instead of guessing. Then fix ownership and test the keytab as audit:
 
-**audit01**
-
-```bash
+```bash {title="audit01"}
 sudo chown audit:audit /home/audit/krb5.keytab
 sudo chmod 600 /home/audit/krb5.keytab
 sudo -iu audit kinit -kt /home/audit/krb5.keytab svc-audit@AD.SHELLCORE.NET
@@ -309,9 +280,7 @@ sudo -iu audit klist
 
 If you installed the full tool set, prove svc-audit cannot DCSync. The command authenticates as svc-audit from the keytab into a file-based ticket cache, which impacket can read (the Rocky default KCM cache is invisible to it), then tries to replicate secrets from dc01:
 
-**audit01 (full set only): this must FAIL with access denied**
-
-```bash
+```bash {title="audit01 (full set only): this must FAIL with access denied"}
 sudo -iu audit bash -c 'export KRB5CCNAME=FILE:/tmp/krb5cc_audit_test
 kinit -kt /home/audit/krb5.keytab svc-audit@AD.SHELLCORE.NET &&
 /home/audit/.local/bin/impacket-secretsdump -k -no-pass -just-dc \
@@ -343,9 +312,7 @@ Two Windows-OpenSSH facts make or break the unattended job. First, `StrictModes`
 
 **C-OpenSSH-Server, the same baseline at every boot.** The lab also runs `Deploy-SSHD.ps1` as the computer startup script of GPO **C-OpenSSH-Server**, so a rebuilt or reverted host comes up hardened before anyone runs this step. It is linked to the Domain Controllers OU, `OU=Servers,OU=Corp`, `OU=Workstations,OU=Corp` and `OU=Servers,OU=Tier0,OU=Admin`. To build it: create and link the GPO as below, then in Group Policy Management edit it and add `Deploy-SSHD.ps1` under **Computer Configuration > Policies > Windows Settings > Scripts (Startup/Shutdown) > Startup**, on the **PowerShell Scripts** tab (the **Show Files** button opens the GPO's SYSVOL folder; copy the script there).
 
-**dc01**
-
-```powershell
+```powershell {title="dc01"}
 $base = "DC=ad,DC=shellcore,DC=net"
 New-GPO -Name "C-OpenSSH-Server" | Out-Null
 foreach ($ou in "OU=Domain Controllers,$base", "OU=Servers,OU=Corp,$base",
@@ -365,9 +332,7 @@ The connecting user (svc-audit through GG-Audit) is held in `NoLanguage` mode an
 
 **Pre-flight: every VM running, every host answering WinRM.** The script configures only hosts that answer, and lists the rest in red. Start the whole lab with the [Operations](/build/operations/) start block, wait about three minutes, then on corsair confirm every VM reads `running`:
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo virsh list --all
 ```
 
@@ -375,17 +340,13 @@ Then rerun the quick WinRM check from [Section 5.6](/build/phase-5-services/#56-
 
 **Get audit01's public key**, the one line from:
 
-**audit01**
-
-```bash
+```bash {title="audit01"}
 sudo cat /home/audit/.ssh/id_ed25519.pub
 ```
 
 **Save both scripts** on dc01 in `C:\Lab`: `Push-AuditAccess.ps1` and `Deploy-SSHD.ps1` (the full listings are at the end of this step). Push-AuditAccess.ps1 loads Deploy-SSHD.ps1 from its own folder. Then run it with that key line in single quotes:
 
-**dc01 (elevated PowerShell)**
-
-```powershell
+```powershell {title="dc01 (elevated PowerShell)"}
 Set-Location -Path C:\Lab
 Unblock-File -Path C:\Lab\Push-AuditAccess.ps1, C:\Lab\Deploy-SSHD.ps1
 .\Push-AuditAccess.ps1 -PubKey 'ssh-ed25519 AAAA... audit@audit01.ad.shellcore.net'
@@ -403,9 +364,7 @@ Any host listed as **SKIPPED** was not touched. Fix its WinRM (Section 5.6) and 
 > [!WARNING] Watch out (2026-12-14)
 > When the Tier 0 fix script connected from dc01 back to dc01 itself over WinRM as adm-t0-sadmin, the connection failed with **Access is denied**. adm-t0-sadmin is in Protected Users, which blocks the NTLM that such a loopback connection can fall back to. That is the likely cause, not a proven one. This script makes the same kind of call for the Tier 0 targets. If dc01's own rows fail that way, the fix script's approach was to run the blocks for the local host directly in the elevated session instead of through `Invoke-Command`. See [Lessons](/lessons/).
 
-**C:\Lab\Push-AuditAccess.ps1**
-
-```powershell
+```powershell {title="C:\Lab\Push-AuditAccess.ps1"}
 # Push-AuditAccess.ps1
 # Run on dc01 in an elevated Windows PowerShell, AFTER svc-audit and GG-Audit exist.
 # Configures every Windows host remotely over WinRM (runbook Section 4.12 model):
@@ -743,9 +702,7 @@ return $out
 
 Prime the audit user's known_hosts with every host key, so no SSH call ever stops at a yes/no prompt, then log in to each Windows host with the key:
 
-**audit01 (as your normal user; the heredoc runs as audit)**
-
-```bash
+```bash {title="audit01 (as your normal user; the heredoc runs as audit)"}
 sudo -iu audit bash <<'END'
 for h in dc01 dc02 ca01 fs01 sql01 ws01 ws02 lnx01; do
   ssh-keyscan -H "$h.ad.shellcore.net" >> ~/.ssh/known_hosts 2>/dev/null
@@ -765,9 +722,7 @@ Each host must print its own name. `Permission denied (publickey)` on a host mea
 
 Then call the JEA endpoint as svc-audit from dc01:
 
-**dc01: must print the first lines of secpol.cfg**
-
-```powershell
+```powershell {title="dc01: must print the first lines of secpol.cfg"}
 (Invoke-Command -ComputerName fs01 -ConfigurationName AuditJEA `
   -Credential SHELLCORE\svc-audit -ScriptBlock { Get-SecurityPolicyExport }) -split "`r?`n" |
   Select-Object -First 5
@@ -781,18 +736,14 @@ The collector cannot reach JEA through SSH (see the Remote Management Users note
 
 Install the build dependencies and a Python WinRM client (pypsrp) in a private environment for the audit user:
 
-**audit01**
-
-```bash
+```bash {title="audit01"}
 sudo dnf install gcc python3-devel krb5-devel
 sudo -iu audit bash -c 'python3 -m venv ~/psrp && ~/psrp/bin/pip install "pypsrp[kerberos]"'
 ```
 
 Write the collector script:
 
-**audit01**
-
-```bash
+```bash {title="audit01"}
 sudo tee /home/audit/jea-secpol.py > /dev/null <<'END'
 #!/usr/bin/env python3
 """Export a host's security policy through its AuditJEA endpoint (WinRM + Kerberos)."""
@@ -818,9 +769,7 @@ sudo chmod 750 /home/audit/jea-secpol.py
 
 Test it against every Windows host:
 
-**audit01 (as your normal user; the heredoc runs as audit)**
-
-```bash
+```bash {title="audit01 (as your normal user; the heredoc runs as audit)"}
 sudo -iu audit bash <<'END'
 kinit -kt ~/krb5.keytab svc-audit@AD.SHELLCORE.NET
 for h in dc01 dc02 ca01 fs01 sql01 ws01 ws02; do

@@ -1,6 +1,55 @@
-<div class="wrap">
-  <p>A homelab write-up. The audit tooling and fix scripts were written by an AI coding agent
-  (Claude Code) running read-only on the audit host; every change to the lab was reviewed and
-  applied by me with the right tier's admin account.</p>
-  <p>Built with <a href="https://gohugo.io/">Hugo</a>. No trackers, no cookies, no external fonts.</p>
-</div>
+{{- $groups := partialCached "nav-groups.html" "groups" }}
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <a class="brand" href="{{ site.Home.RelPermalink }}">
+        <span class="brand-mark" aria-hidden="true">{{ partial "icon.html" "shield" }}</span>
+        <span class="brand-name">{{ site.Params.shortTitle }}</span>
+      </a>
+      <p>{{ site.Params.tagline }}. A homelab Active Directory forest, documented end to end: the runbook it was built from, a nightly read-only audit, and every fix and mistake since.</p>
+      <p class="credit">The audit tooling, findings and fix scripts were written by an AI agent (Claude Code) with read-only access. Every change to the lab was reviewed and run by me, with that tier's admin account.</p>
+    </div>
+    <nav class="footer-nav" aria-label="Footer">
+      {{- with index $groups 1 }}
+      <div class="footer-col">
+        <h2>Runbook</h2>
+        <ul>
+        {{- $pages := .pages }}
+        {{- range $pages }}{{ if in (slice "Overview" "Lab design" "3. Build the forest" "4a. Accounts and tiering" "5. Services" "6. Recovery" "9a. audit01 and host access" "C. Troubleshooting" "D. Progress tracker") .LinkTitle }}
+          <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></li>
+        {{- end }}{{ end }}
+        </ul>
+      </div>
+      {{- end }}
+      {{- with index $groups 2 }}
+      <div class="footer-col">
+        <h2>{{ .title }}</h2>
+        <ul>{{ range .pages }}<li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></li>{{ end }}</ul>
+      </div>
+      {{- end }}
+      {{- with index $groups 3 }}
+      <div class="footer-col">
+        <h2>Latest from the log</h2>
+        <ul>
+        {{- range first 4 (after 1 .pages) }}<li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a><span class="fdate">{{ .Date.Format "2 Jan 2006" }}</span></li>{{ end }}
+        {{- with index .pages 0 }}<li><a href="{{ .RelPermalink }}" class="more">All posts {{ partial "icon.html" "arrow-right" }}</a></li>{{ end }}
+        </ul>
+      </div>
+      {{- end }}
+      <div class="footer-col">
+        <h2>This site</h2>
+        <ul>
+          <li><a href="{{ "/lab/" | relURL }}">About the lab</a></li>
+          <li><button type="button" class="linklike" data-search-open>Search <kbd>/</kbd></button></li>
+          <li><span class="theme-pick" role="group" aria-label="Colour theme">
+            <button type="button" data-set-theme="auto">Auto</button><button type="button" data-set-theme="light">Light</button><button type="button" data-set-theme="dark">Dark</button>
+          </span></li>
+        </ul>
+      </div>
+    </nav>
+  </div>
+  <div class="footer-bar">
+    <p>No trackers, no cookies, no external fonts or scripts. Built with <a href="https://gohugo.io/" rel="noopener">Hugo</a> {{ hugo.Version }}{{ with site.Lastmod }}{{ if not .IsZero }}, last changed <time datetime="{{ .Format "2006-01-02" }}">{{ .Format "2 January 2006" }}</time>{{ end }}{{ end }}.</p>
+    <a class="to-top" href="#main">{{ partial "icon.html" "arrow-up" }} Back to top</a>
+  </div>
+</footer>

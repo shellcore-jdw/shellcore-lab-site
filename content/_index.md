@@ -9,10 +9,8 @@ firewall between every segment. Then I gave it an auditor: an AI coding agent
 ([Claude Code](https://code.claude.com/docs/en/overview)) on its own box. It reads the whole domain
 every night through an account that can **read everything and change nothing**.
 
-This site is the write-up: how the lab is designed, how the audit works, what it found, how the
-fixes were applied, and what broke along the way.
-
-![The lab network: fw01 routes between SERVERS, CLIENTS, MGMT and ATTACK; hosts are tagged Tier 0, 1 or 2.](/img/network.svg)
+This site is the write-up: the full runbook the lab is built from, how the audit works, what it
+found, how the fixes were applied, and what broke along the way.
 
 ## The short version
 

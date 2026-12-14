@@ -1,5 +1,6 @@
 ---
 title: Phase 0. Host prep
+linkTitle: '0. Host prep'
 description: Turning a Fedora desktop into a KVM host - packages, Windows drivers, install media and a snapshot of the host itself.
 weight: 20
 sources:
@@ -15,9 +16,7 @@ sources:
 
 ## 0.1 Packages
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo dnf install @virtualization swtpm swtpm-tools edk2-ovmf virt-manager \
   virt-viewer guestfs-tools snapper
 sudo systemctl enable --now libvirtd
@@ -32,9 +31,7 @@ IOMMU is fine for this lab, since you are not passing devices through.
 On Fedora's default Btrfs root, turn copy-on-write off for the image directory before you create any
 disk, or qcow2 files fragment badly and Windows Update crawls:
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo chattr +C /var/lib/libvirt/images
 lsattr -d /var/lib/libvirt/images
 ```
@@ -44,9 +41,7 @@ lsattr -d /var/lib/libvirt/images
 Windows has no built-in drivers for the fast virtio disk and network devices, so setup will not see
 the disk until you load them. The Fedora virt team publishes them as an ISO.
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo curl --location --output /etc/yum.repos.d/virtio-win.repo \
   https://fedorapeople.org/groups/virt/virtio-win/virtio-win.repo
 sudo dnf install virtio-win
@@ -66,9 +61,7 @@ Download these and move them into `/var/lib/libvirt/images/`:
 | Rocky Linux DVD or minimal ISO | rockylinux.org | Enterprise Linux for lnx01 (Phase 5) and audit01 (Phase 9). |
 | Debian 13 netinst ISO | debian.org | The attack box, built in Phase 7.1. |
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 cd ~/Downloads
 bunzip2 --keep OPNsense-<version>-dvd-amd64.iso.bz2
 sudo mv --verbose *.iso /var/lib/libvirt/images/
@@ -82,9 +75,7 @@ Fedora does not create a snapper config for the root subvolume by default, so ma
 snapshot. This step and the `chattr +C` above apply only if `/` is Btrfs, which is the Fedora default;
 on an ext4 or XFS host, skip both.
 
-**corsair**
-
-```bash
+```bash {title="corsair"}
 sudo snapper --config root create-config /
 sudo snapper --config root create --description "pre AD lab"
 sudo snapper --config root list
