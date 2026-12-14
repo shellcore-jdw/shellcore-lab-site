@@ -83,7 +83,7 @@ The audit's first findings were about its own setup:
 - **The agent had unrestricted shell access** while reading data that users can influence. That's
   what the allowlist above fixes.
 - **"0 warnings" was hiding something.** Lynis reported a clean bill of health while skipping its
-  package-vulnerability tests, and lnx01 had 84 pending security advisory lines, two of them Critical kernel fixes. The collector now records
+  package-vulnerability tests, and lnx01 had 84 pending security advisories, 14 of them Critical. The collector now records
   pending security advisories directly.
 - **The evidence was world-readable** on audit01. It's now group-only, and the service runs with a
   restrictive umask.

@@ -20,11 +20,11 @@ fixes were applied, and what broke along the way.
   only router between them. Admin rights are split into three tiers.
 - **The audit:** fixed collectors and scanners take a nightly baseline. Then the agent investigates
   the domain live, over SSH and WinRM, as `svc-audit`, and writes a ranked report.
-- **The first full audit** found 13 issues. They ranged from a Tier 1 group that effectively owned the
+- **The first full audit** produced 14 findings: 13 issues and one informational note. They ranged from a Tier 1 group that effectively owned the
   root CA, to a sudo rule that made the audit account root on the Linux box.
 - **The fixes:** the agent wrote dry-runnable scripts, and it never held admin credentials. I ran each
-  one with that tier's own admin account. Ten findings are fixed, two partly, and one is applied but
-  can't be verified with read-only access.
+  one with that tier's own admin account. Ten of the issues are fixed, two partly, and one is applied but
+  can't be verified with read-only access. The [findings page](/findings/) has every one.
 - **What went wrong:** two of the fixes caused regressions that only showed up later. The audit
   caught both. Those stories are the most useful part of this site.
 
