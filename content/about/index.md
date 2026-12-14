@@ -26,13 +26,14 @@ Then the lab got a fourth job: being audited every night by an AI agent with rea
 
 ## The Shellcore sites
 
-This site is one of three, and they share one design:
+This site is one of three. It's named after **corsair**, the machine the whole lab runs on; the
+Active Directory domain inside the lab is `ad.shellcore.net`.
 
 | Site | What it covers |
 |---|---|
 | [shellcore.net](https://shellcore.net/) | My publication on how software works beneath the surface: executable formats, assembly, reverse engineering. |
 | [mikanko](https://mikanko.shellcore.net/) | A RHEL 8, 9 and 10 lab on one hypervisor: controlled patching, central identity and read-only audits. |
-| ad.shellcore.net (this site) | A tiered Active Directory lab on KVM: the full runbook, a nightly AI-assisted audit, and every fix and mistake. |
+| corsair.shellcore.net (this site) | A tiered Active Directory lab on KVM: the full runbook, a nightly AI-assisted audit, and every fix and mistake. |
 
 ## How this site is made
 

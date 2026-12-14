@@ -1,4 +1,4 @@
-/* ad.shellcore.net. One design family with shellcore.net and mikanko.shellcore.net:
+/* corsair.shellcore.net. One design family with shellcore.net and mikanko.shellcore.net:
    the same tokens (--sc-*), dark palette, dot-grid background, Inter for text and JetBrains Mono for
    headings, navigation, labels and code. Plain CSS, no framework, nothing loaded from other servers.
    Layout follows mikanko: a fixed rail on the left, the article, and "On this page" on the right.
@@ -511,3 +511,11 @@ figure.diagram { margin: 20px 0 26px; padding: 20px; border: 1px solid var(--lin
   .prose a[href^="http"]::after { content: " (" attr(href) ")"; font-size: .8em; color: #444; overflow-wrap: anywhere; }
   .prose h2, .prose h3 { break-after: avoid; }
 }
+@media (max-width: 400px) {
+  .topbar { padding: 0 12px; gap: 8px; }
+  .topbar .mark { font-size: 15px; }
+  .topbar .mark::before { margin-right: .45em; }
+  .topbar-tools { gap: 6px; }
+  .sections-btn { padding: 0 9px; font-size: 12px; }
+}
+@media (max-width: 359px) { .topbar .mark-rest { display: none; } }

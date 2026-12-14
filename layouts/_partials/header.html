@@ -1,6 +1,7 @@
 {{- /* Top bar: shown on small screens only. On desktop the rail carries the brand, search and menu. */ -}}
 <header class="topbar">
-  <a class="mark" href="{{ site.Home.RelPermalink }}">{{ site.Params.shortTitle }}</a>
+  {{- $parts := split site.Params.shortTitle "." }}
+  <a class="mark" href="{{ site.Home.RelPermalink }}" aria-label="{{ site.Params.shortTitle }}, home">{{ index $parts 0 }}<span class="mark-rest">.{{ delimit (after 1 $parts) "." }}</span></a>
   <div class="topbar-tools">
     <button class="icon-btn" type="button" data-search-open aria-haspopup="dialog" aria-label="Search the site">{{ partial "icon.html" "search" }}</button>
     <button class="sections-btn nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Sections</button>
