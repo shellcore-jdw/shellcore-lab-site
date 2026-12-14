@@ -64,6 +64,7 @@ try:
     b.go('/lab/')
     b.key('/', 'Slash', '/', kc=191)
     ok(b.js('document.querySelector("dialog.search").open'), '"/" opens search')
+    ok(b.js('document.querySelector("#search-input").value') == '', '"/" is not typed into the search box')
     b.type('krbtgt')
     time.sleep(0.5)
     res = b.js('[...document.querySelectorAll(".sr")].map(a=>a.querySelector(".sr-title").textContent)')

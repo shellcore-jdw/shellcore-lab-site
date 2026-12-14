@@ -1,3 +1,5 @@
+{{- /* Columns headed Severity or Status get coloured pills, using the palette's status colours. */ -}}
+{{- $heads := slice }}{{ range .THead }}{{ range . }}{{ $heads = $heads | append (.Text | plainify | strings.TrimSpace) }}{{ end }}{{ end }}
 <div class="table-wrap" role="region" tabindex="0" aria-label="Table {{ add .Ordinal 1 }}, scrolls sideways">
 <table{{ range $k, $v := .Attributes }}{{ if $v }} {{ $k }}="{{ $v }}"{{ end }}{{ end }}>
   <thead>
@@ -7,7 +9,16 @@
   </thead>
   <tbody>
     {{- range .TBody }}
-    <tr>{{ range . }}<td{{ with .Alignment }} style="text-align: {{ . }}"{{ end }}>{{ .Text }}</td>{{ end }}</tr>
+    <tr>{{ range $i, $c := . }}
+      {{- $h := "" }}{{ if lt $i (len $heads) }}{{ $h = index $heads $i }}{{ end }}
+      {{- $t := $c.Text | plainify | strings.TrimSpace }}{{ $lt := lower $t }}{{ $kind := "" }}
+      {{- if eq $h "Severity" }}
+        {{- if in (slice "critical" "high") $lt }}{{ $kind = "bad" }}{{ else if eq $lt "medium" }}{{ $kind = "warn" }}{{ else if eq $lt "low" }}{{ $kind = "info" }}{{ else if $t }}{{ $kind = "neutral" }}{{ end }}
+      {{- else if eq $h "Status" }}
+        {{- if hasPrefix $lt "fixed" }}{{ $kind = "ok" }}{{ else if hasPrefix $lt "partly" }}{{ $kind = "warn" }}{{ else if hasPrefix $lt "open" }}{{ $kind = "bad" }}{{ else if hasPrefix $lt "applied" }}{{ $kind = "info" }}{{ else if $t }}{{ $kind = "neutral" }}{{ end }}
+      {{- end }}
+      <td{{ with $c.Alignment }} style="text-align: {{ . }}"{{ end }}>{{ if $kind }}<span class="pill pill-{{ $kind }}">{{ $c.Text }}</span>{{ else }}{{ $c.Text }}{{ end }}</td>
+    {{- end }}</tr>
     {{- end }}
   </tbody>
 </table>

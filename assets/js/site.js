@@ -212,3 +212,15 @@ if (codeFigs.length) {
   apply();
   let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(apply, 150); });
 }
+
+/* ---------- tables that scroll sideways fade at the edge with more to see ---------- */
+{
+  const fade = w => {
+    const max = w.scrollWidth - w.clientWidth;
+    w.classList.toggle('fade-r', max > 2 && w.scrollLeft < max - 2);
+    w.classList.toggle('fade-l', max > 2 && w.scrollLeft > 2);
+  };
+  const wraps = $$('.table-wrap');
+  wraps.forEach(w => { fade(w); w.addEventListener('scroll', () => fade(w), { passive: true }); });
+  window.addEventListener('resize', () => wraps.forEach(fade));
+}

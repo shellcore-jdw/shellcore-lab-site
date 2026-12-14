@@ -37,7 +37,8 @@
   <section class="cell span-12 lab-map" aria-labelledby="map-h">
     <h2 class="label" id="map-h">The lab at a glance</h2>
     <figure>
-      {{ partial "diagrams/network.html" . }}
+      <div class="dg-pan" tabindex="0" role="region" aria-label="Diagram, scrolls sideways on small screens">{{ partial "diagrams/network.html" . }}</div>
+      <p class="dg-hint" aria-hidden="true">Swipe sideways to see the whole diagram →</p>
       <figcaption>Four isolated segments, one firewall between them, three admin tiers. <a class="nowrap" href="{{ "/lab/" | relURL }}">About the lab →</a></figcaption>
     </figure>
     {{ partial "lab-specs.html" . }}
@@ -68,7 +69,7 @@
     <h2 class="label" id="latest-h">Latest <span class="label-count">{{ len (after 1 $log.pages) }}</span></h2>
     <ol class="index">
     {{- range first 4 (after 1 $log.pages) }}
-      <li><a href="{{ .RelPermalink }}"><span class="index-title">{{ .LinkTitle }}</span><span class="index-meta">{{ .ReadingTime }} min read · {{ .Date.Format "2006-01-02" }}</span></a></li>
+      <li><a href="{{ .RelPermalink }}"><span class="index-title">{{ .LinkTitle }}</span><span class="index-meta">{{ .ReadingTime }} min read · {{ .Date.Format "2006-01-02" }}</span><span class="index-sum">{{ .Description }}</span></a></li>
     {{- end }}
     </ol>
   </section>
