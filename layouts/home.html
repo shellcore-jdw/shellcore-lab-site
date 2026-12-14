@@ -3,23 +3,30 @@
 {{- $runbook := index $groups 1 }}{{ $audit := index $groups 2 }}{{ $log := index $groups 3 }}
 {{- $words := 0 }}{{ range $runbook.pages }}{{ $words = add $words .WordCount }}{{ end }}
 <div class="home">
-<div class="sheet">
-  <section class="cell span-12 intro" aria-labelledby="hero-h">
-    <div class="intro-text">
-      <p class="label">{{ site.Params.kicker }}</p>
-      <h1 id="hero-h" class="intro-title">{{ site.Params.tagline }}.</h1>
-      <p class="intro-sub">{{ .Description }}</p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="{{ (index $runbook.pages 0).RelPermalink }}">Read the runbook <span aria-hidden="true">→</span></a>
-        <a class="btn" href="{{ "/findings/" | relURL }}">What the audit found</a>
-      </div>
-      <p class="byline">Built by <a href="{{ "/about/" | relURL }}">{{ site.Params.author.handle }}</a>. A homelab, written up as evidence.</p>
+<section class="hero" aria-labelledby="hero-h">
+  <div class="hero-text">
+    <p class="label">{{ site.Params.kicker }}</p>
+    <h1 id="hero-h" class="intro-title">{{ site.Params.tagline }}.</h1>
+    <p class="intro-sub">{{ .Description }}</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="{{ (index $runbook.pages 0).RelPermalink }}">Read the runbook <span aria-hidden="true">→</span></a>
+      <a class="btn" href="{{ "/findings/" | relURL }}">What the audit found</a>
     </div>
-    <a class="intro-photo" href="{{ "/about/" | relURL }}" aria-label="About {{ site.Params.author.handle }}">
-      <img src="{{ site.Params.author.photo | relURL }}" width="600" height="600" alt="{{ site.Params.author.handle }}">
+    <a class="byline" href="{{ "/about/" | relURL }}">
+      <img class="avatar" src="{{ site.Params.author.photo | relURL }}" width="600" height="600" alt="">
+      <span>Built by <strong>{{ site.Params.author.handle }}</strong><span class="byline-sub">Systems and security engineer. About me →</span></span>
     </a>
-  </section>
+  </div>
+  <figure class="hero-map">
+    <figcaption class="label">Fig. 1 · The lab at a glance</figcaption>
+    <div class="dg-pan" tabindex="0" role="region" aria-label="Network diagram, scrolls sideways on small screens">{{ partial "diagrams/network.html" . }}</div>
+    <p class="dg-hint" aria-hidden="true">Swipe sideways to see the whole diagram →</p>
+    <p class="hero-map-note">Four isolated segments, one firewall, three admin tiers. <a class="nowrap" href="{{ "/lab/" | relURL }}">About the lab →</a></p>
+  </figure>
+</section>
 
+<div class="grid">
+<div class="row cols-4">
   {{- $stats := slice
       (dict "cls" "runbook" "label" "Runbook" "num" (len $runbook.pages) "note" (printf "pages, %sk words, every command" (lang.FormatNumberCustom 0 (math.Round (div $words 1000.0)))) "url" "/build/")
       (dict "cls" "findings" "label" "Findings" "num" 14 "note" "13 issues and 1 note, from the first full audit" "url" "/findings/")
@@ -27,23 +34,21 @@
       (dict "cls" "regressions" "label" "Regressions" "num" 2 "note" "caused by fixes, caught by the audit" "url" "/lessons/")
   }}
   {{- range $stats }}
-  <a class="cell span-3 stat stat-{{ .cls }}" href="{{ .url | relURL }}">
+  <a class="cell stat stat-{{ .cls }}" href="{{ .url | relURL }}">
     <span class="label">{{ .label }}</span>
     <span class="stat-num">{{ .num }}</span>
     <span class="stat-note">{{ .note }}</span>
   </a>
   {{- end }}
 
-  <section class="cell span-12 lab-map" aria-labelledby="map-h">
-    <h2 class="label" id="map-h">The lab at a glance</h2>
-    <figure>
-      <div class="dg-pan" tabindex="0" role="region" aria-label="Diagram, scrolls sideways on small screens">{{ partial "diagrams/network.html" . }}</div>
-      <p class="dg-hint" aria-hidden="true">Swipe sideways to see the whole diagram →</p>
-      <figcaption>Four isolated segments, one firewall between them, three admin tiers. <a class="nowrap" href="{{ "/lab/" | relURL }}">About the lab →</a></figcaption>
-    </figure>
+</div>
+<div class="row cols-1">
+  <section class="cell specs-band" aria-labelledby="specs-h">
+    <h2 class="label" id="specs-h">Lab specs</h2>
     {{ partial "lab-specs.html" . }}
   </section>
-
+</div>
+<div class="row cols-3">
   {{- $routes := slice
     (dict "title" "Reviewing my work" "time" "about 10 minutes" "intro" "What was built, what the audit found, and how I handled what went wrong."
           "pages" (slice "/lab" "/findings" "/lessons" "/fixes"))
@@ -53,7 +58,7 @@
           "pages" (slice "/audit" "/build/phase-9-audit-box" "/build/phase-9-collection-and-agents" "/lessons"))
   }}
   {{- range $i, $r := $routes }}
-  <section class="cell span-4 route" aria-labelledby="route-{{ $i }}">
+  <section class="cell route" aria-labelledby="route-{{ $i }}">
     <p class="label">Start here <span class="label-count">{{ $r.time }}</span></p>
     <h2 id="route-{{ $i }}">{{ $r.title }}</h2>
     <p>{{ $r.intro }}</p>
@@ -64,8 +69,9 @@
     </ol>
   </section>
   {{- end }}
-
-  <section class="cell span-6" aria-labelledby="latest-h">
+</div>
+<div class="row cols-2">
+  <section class="cell" aria-labelledby="latest-h">
     <h2 class="label" id="latest-h">Latest <span class="label-count">{{ len (after 1 $log.pages) }}</span></h2>
     <ol class="index">
     {{- range first 4 (after 1 $log.pages) }}
@@ -73,17 +79,20 @@
     {{- end }}
     </ol>
   </section>
-  <section class="cell span-6" aria-labelledby="audit-h">
+  <section class="cell" aria-labelledby="audit-h">
     <h2 class="label" id="audit-h">The audit, in order <span class="label-count">{{ len $audit.pages }}</span></h2>
     <ol class="index numbered">
     {{- range $audit.pages }}<li><a href="{{ .RelPermalink }}"><span class="index-title">{{ .LinkTitle }}</span><span class="index-meta">{{ .Description | truncate 70 }}</span></a></li>{{ end }}
     </ol>
   </section>
 
-  <section class="cell span-12 home-about" aria-labelledby="about-h">
+</div>
+<div class="row cols-1">
+  <section class="cell home-about" aria-labelledby="about-h">
     <h2 class="label" id="about-h">About this project</h2>
     <div class="prose">{{ .Content }}</div>
   </section>
+</div>
 </div>
 </div>
 {{ end }}

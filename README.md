@@ -20,9 +20,10 @@ After cloning, run `git config core.hooksPath .githooks` once so the pre-push ho
 
 - `layouts/`: a small custom theme (Hugo's template system: `baseof.html`, `home.html`,
   `page.html`, `section.html`, `_partials/`). No external themes or modules.
-- `assets/css/site.css`: site styles, in one design family with shellcore.net and
-  mikanko.shellcore.net: the same `--sc-*` tokens, dark only, dot-grid background, Inter for text
-  and JetBrains Mono for headings, navigation and code. Keep the tokens in step with those sites.
+- `assets/css/site.css`: site styles, based on the shellcore.net / mikanko `--sc-*` tokens (dark
+  only, dot-grid background, Inter and JetBrains Mono), adjusted after the 2026-12-14 design
+  review: neutral slate hairlines, a softer accent (#38bdf8), Inter for h1/h2, mono for labels,
+  navigation, numbers and code, and an off-white primary button.
   `assets/css/chroma.css` is generated with `hugo gen chromastyles --style=github-dark`.
 - `assets/css/fonts.css` and `static/fonts/`: the self-hosted fonts (SIL OFL 1.1, licences beside them).
 - `layouts/_partials/diagrams/`: hand-written inline SVG diagrams, coloured by site.css.
