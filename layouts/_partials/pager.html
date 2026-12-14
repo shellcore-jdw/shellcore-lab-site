@@ -1,0 +1,9 @@
+{{- with .CurrentSection }}{{ if not .IsHome }}
+{{- $pages := .Pages.ByWeight }}
+{{- if gt (len $pages) 1 }}
+<nav class="pager" aria-label="In this section">
+  {{- with $pages.Prev $ }}<a class="prev" href="{{ .RelPermalink }}"><span>Previous</span>{{ .LinkTitle }}</a>{{ end }}
+  {{- with $pages.Next $ }}<a class="next" href="{{ .RelPermalink }}"><span>Next</span>{{ .LinkTitle }}</a>{{ end }}
+</nav>
+{{- end }}
+{{- end }}{{ end -}}

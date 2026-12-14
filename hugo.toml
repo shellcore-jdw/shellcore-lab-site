@@ -38,6 +38,41 @@ enableRobotsTXT = true
   weight = 20
 
 [[menus.main]]
+  name = 'Build'
+  pageRef = '/build'
+  weight = 30
+
+[[menus.main]]
   name = 'The audit'
   pageRef = '/audit'
   weight = 40
+
+[[menus.main]]
+  name = 'Findings'
+  pageRef = '/findings'
+  weight = 50
+
+[[menus.main]]
+  name = 'Fixes'
+  pageRef = '/fixes'
+  weight = 60
+
+[[menus.main]]
+  name = 'Lessons'
+  pageRef = '/lessons'
+  weight = 70
+
+[[menus.main]]
+  name = 'Firewall'
+  pageRef = '/firewall'
+  weight = 80
+
+[[menus.main]]
+  name = "What's next"
+  pageRef = '/next'
+  weight = 90
+
+[[menus.main]]
+  name = 'Log'
+  pageRef = '/log'
+  weight = 100

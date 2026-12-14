@@ -81,3 +81,15 @@ th { background: var(--code-bg); }
 .sources h2 { font-size: 1.05rem; }
 .site-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .88rem; padding: 1.2rem 0 2rem; }
 .site-footer p { max-width: var(--measure); margin: .4rem 0; }
+
+/* callouts: > [!NOTE] / [!TIP] / [!WARNING] / [!CAUTION] / [!IMPORTANT] */
+.alert { border-left: 4px solid var(--accent); background: var(--accent-bg); padding: .6rem 1rem; margin: 1.2rem 0; border-radius: 4px; }
+.alert-title { font-weight: 600; margin: 0 0 .3rem; }
+.alert > :last-child { margin-bottom: 0; }
+.alert-tip { border-color: var(--ok); } .alert-warning { border-color: var(--med); }
+.alert-caution { border-color: var(--high); } .alert-important { border-color: var(--low); }
+/* previous / next within a section */
+.pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.pager a { display: flex; flex-direction: column; text-decoration: none; max-width: 48%; }
+.pager a span { font-size: .8rem; color: var(--muted); }
+.pager .next { margin-left: auto; text-align: right; }
