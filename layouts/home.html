@@ -10,18 +10,29 @@
     <div class="hero-actions">
       <a class="btn btn-primary" href="{{ (index $runbook.pages 0).RelPermalink }}">{{ partial "icon.html" "book" }} Read the runbook</a>
       <a class="btn" href="{{ "/findings/" | relURL }}">{{ partial "icon.html" "bug" }} What the audit found</a>
-      <a class="btn btn-ghost" href="{{ "/lessons/" | relURL }}">What went wrong {{ partial "icon.html" "arrow-right" }}</a>
     </div>
-    <dl class="stats">
-      <div><dt>Runbook pages</dt><dd>{{ len $runbook.pages }}</dd><span>{{ lang.FormatNumberCustom 0 (math.Round (div $words 1000.0)) }}k words, every command</span></div>
-      <div><dt>Findings</dt><dd>14</dd><span>from the first full audit</span></div>
-      <div><dt>Fixed</dt><dd>10</dd><span>2 partly, 1 can't be verified read-only</span></div>
-      <div><dt>Regressions</dt><dd>2</dd><span>caused by fixes, caught by the audit</span></div>
-    </dl>
   </div>
-  <figure class="hero-figure">
-    <img src="{{ "img/network.svg" | relURL }}" alt="The lab network: fw01 routes between SERVERS, CLIENTS, MGMT and ATTACK; hosts are tagged Tier 0, 1 or 2." width="720" height="460">
-    <figcaption>Four isolated segments, one firewall between them, three admin tiers. <a href="{{ "/lab/" | relURL }}">About the lab</a></figcaption>
+  <ul class="stats" aria-label="The project in numbers">
+    <li class="stat-runbook"><a href="{{ "/build/" | relURL }}">
+      <span class="stat-label">Runbook</span><span class="stat-num">{{ len $runbook.pages }}</span>
+      <span class="stat-note">pages, {{ lang.FormatNumberCustom 0 (math.Round (div $words 1000.0)) }}k words, every command</span></a></li>
+    <li class="stat-findings"><a href="{{ "/findings/" | relURL }}">
+      <span class="stat-label">Findings</span><span class="stat-num">14</span>
+      <span class="stat-note">13 issues and 1 note, from the first full audit</span></a></li>
+    <li class="stat-fixed"><a href="{{ "/findings/#status-at-a-glance" | relURL }}">
+      <span class="stat-label">Fixed</span><span class="stat-num">10</span>
+      <span class="stat-note">of 14; also 2 partly, 1 unverifiable, 1 note</span></a></li>
+    <li class="stat-regressions"><a href="{{ "/lessons/" | relURL }}">
+      <span class="stat-label">Regressions</span><span class="stat-num">2</span>
+      <span class="stat-note">caused by fixes, caught by the audit</span></a></li>
+  </ul>
+</section>
+
+<section class="lab-map" aria-labelledby="map-h">
+  <h2 id="map-h">The lab at a glance</h2>
+  <figure>
+    {{ partial "diagrams/network.html" . }}
+    <figcaption>Four isolated segments, one firewall between them, three admin tiers. <a class="nowrap" href="{{ "/lab/" | relURL }}">About the lab {{ partial "icon.html" "arrow-right" }}</a></figcaption>
   </figure>
 </section>
 

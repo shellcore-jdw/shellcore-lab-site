@@ -65,3 +65,14 @@ before a pull request is merged.
 
 `scripts/check-publish.sh` enforces rule 3 mechanically. Extra local-only patterns, such as the
 owner's name, go in the untracked `.publish-deny.local`, one regex per line.
+
+## Production URL
+
+`baseURL` in `hugo.toml` is the production address (`https://shellcore-lab-site.pages.dev/`). It is
+used for canonical links, the sitemap, the log's RSS feed and the social card. Change that one line
+when a custom domain is added. Cloudflare already sends `X-Robots-Tag: noindex` on preview URLs.
+
+## Browser tests
+
+`scripts/ui/uitest.py` drives headless Chromium (`chromium-headless` from EPEL) against the local
+preview server only. See the docstring at the top for how to run it.

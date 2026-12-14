@@ -1,0 +1,5 @@
+{{- $name := .Get "name" }}{{ $caption := .Get "caption" }}
+<figure class="diagram">
+  {{ partial (printf "diagrams/%s.html" $name) . }}
+  {{ with $caption }}<figcaption>{{ . | markdownify }}</figcaption>{{ end }}
+</figure>

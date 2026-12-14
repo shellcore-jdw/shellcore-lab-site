@@ -13,7 +13,7 @@
       {{ replace .TableOfContents `id="TableOfContents"` `aria-label="On this page"` | safeHTML }}
     </details>
     {{ end }}
-    <div class="prose">
+    <div class="prose"{{ if .Params.tracker }} data-tracker="{{ .RelPermalink }}"{{ end }}>
       {{ .Content }}
     </div>
     {{ if and .IsSection (ne .Params.listPages false) }}{{ partial "section-list.html" . }}{{ end }}

@@ -48,6 +48,8 @@ the way: [Lessons](/lessons/).
 
 The individual findings matter less than the chains they form. The audit summarised two:
 
+{{< diagram name="attack-paths" caption="The two chains, with the finding that enabled each step. Red boxes are where each chain ends." >}}
+
 1. **Any domain user → root on lnx01 → Tier 1 → root CA → whole domain.** Root on the Linux box
    was reachable through the audit account's sudo rule (finding 4) or an unpatched kernel
    (finding 2). lnx01 kept the Kerberos tickets that Tier 1 admins forwarded when they logged in

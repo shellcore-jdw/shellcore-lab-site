@@ -1,11 +1,10 @@
 # Hugo config. Docs: https://gohugo.io/configuration/
-baseURL = '/'
+baseURL = 'https://shellcore-lab-site.pages.dev/'   # production URL: canonical links, sitemap, RSS. Change when a custom domain is added.
 locale = 'en'
 title = 'ad.shellcore.net: an AD lab, built, audited and fixed'
 
-# No taxonomies, RSS or sitemap yet. RSS and the sitemap need the final absolute
-# baseURL; enable them when the custom domain is set (see README).
-disableKinds = ['taxonomy', 'term', 'rss', 'sitemap']
+# No taxonomies. RSS is produced for the log only (content/log/_index.md sets its outputs).
+disableKinds = ['taxonomy', 'term']
 
 enableRobotsTXT = true
 enableGitInfo = true         # page 'Last updated' dates come from git history
@@ -16,6 +15,11 @@ enableGitInfo = true         # page 'Last updated' dates come from git history
 # home also renders a JSON search index (layouts/home.json)
 [outputs]
   home = ['html', 'json']
+  section = ['html']
+  page = ['html']
+
+[services.rss]
+  limit = 50
 
 [module.hugoVersion]
   min = '0.171.2'   # also enforced with a clear error in layouts/baseof.html

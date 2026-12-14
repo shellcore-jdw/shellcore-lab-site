@@ -1,0 +1,49 @@
+<svg class="dg dg-pipeline" viewBox="0 0 920 440" role="img" aria-labelledby="dgp-t dgp-d">
+  <title id="dgp-t">The nightly audit pipeline on audit01</title>
+  <desc id="dgp-d">At 02:30 a systemd timer runs run.sh as the local user audit, which gets a Kerberos ticket for svc-audit from a keytab. Three fixed collectors gather evidence: collect-windows.sh, collect-linux.sh and scan-linux.sh. The evidence is compared with the previous night to produce drift.diff. Then claude -p runs with the audit prompt and a short tool allowlist, investigates the live hosts read-only as svc-audit, and writes report.md.</desc>
+  <defs><marker id="dgp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0 0 10 5 0 10z"/></marker></defs>
+
+  <text class="step" x="20" y="24">1  TRIGGER</text>
+  <rect class="box" x="20" y="38" width="200" height="200" rx="10"/>
+  <text class="n strong" x="36" y="68">02:30</text><text class="s" x="36" y="88">systemd timer</text>
+  <path class="link thin" d="M36 102 H204"/>
+  <text class="n strong" x="36" y="128">run.sh</text><text class="s" x="36" y="148">as the local user audit</text>
+  <path class="link thin" d="M36 162 H204"/>
+  <text class="n strong" x="36" y="188">kinit svc-audit</text><text class="s" x="36" y="208">Kerberos ticket from</text><text class="s" x="36" y="226">a keytab, read-only</text>
+
+  <path class="link" d="M220 138 H244" marker-end="url(#dgp-a)"/>
+  <text class="step" x="250" y="24">2  COLLECT</text>
+  <rect class="box" x="250" y="38" width="200" height="60" rx="10"/>
+  <text class="n strong" x="264" y="63">collect-windows.sh</text><text class="s" x="264" y="83">GPOs, user flags, secpol</text>
+  <rect class="box" x="250" y="108" width="200" height="60" rx="10"/>
+  <text class="n strong" x="264" y="133">collect-linux.sh</text><text class="s" x="264" y="153">sshd, ports, packages</text>
+  <rect class="box" x="250" y="178" width="200" height="60" rx="10"/>
+  <text class="n strong" x="264" y="203">scan-linux.sh</text><text class="s" x="264" y="223">Lynis, OpenSCAP CIS L1</text>
+
+  <path class="link" d="M450 138 H474" marker-end="url(#dgp-a)"/>
+  <text class="step" x="480" y="24">3  COMPARE</text>
+  <rect class="box" x="480" y="38" width="200" height="88" rx="10"/>
+  <text class="n strong" x="496" y="66">evidence/&lt;date&gt;/</text><text class="s" x="496" y="86">tonight's fixed baseline,</text><text class="s" x="496" y="104">same commands every night</text>
+  <path class="link" d="M580 126 V146" marker-end="url(#dgp-a)"/>
+  <rect class="box" x="480" y="150" width="200" height="88" rx="10"/>
+  <text class="n strong" x="496" y="178">drift.diff</text><text class="s" x="496" y="198">what changed since the</text><text class="s" x="496" y="216">previous night</text>
+
+  <path class="link" d="M680 138 H704" marker-end="url(#dgp-a)"/>
+  <text class="step accent" x="710" y="24">4  INVESTIGATE</text>
+  <rect class="fw" x="710" y="38" width="190" height="200" rx="10"/>
+  <text class="n strong" x="726" y="66">claude -p</text><text class="s" x="726" y="86">with the audit prompt</text>
+  <text class="s" x="726" y="114">may only run:</text>
+  <text class="n small" x="726" y="134">ssh &lt;host&gt;</text>
+  <text class="n small" x="726" y="152">dc-query.py</text>
+  <text class="n small" x="726" y="170">jea-secpol.py</text>
+  <text class="n small" x="726" y="188">kinit, klist</text>
+  <text class="s" x="726" y="214">plus reading files</text>
+
+  <path class="link dashed" d="M740 238 V320 H564" marker-end="url(#dgp-a)" marker-start="url(#dgp-a)"/>
+  <rect class="box" x="20" y="288" width="540" height="64" rx="10"/>
+  <text class="n strong" x="38" y="313">Live hosts, read-only as SHELLCORE\svc-audit</text>
+  <text class="s" x="38" y="336">Windows hosts over SSH and WinRM; lnx01 via a 4-command sudo rule</text>
+  <path class="link" d="M860 238 V362" marker-end="url(#dgp-a)"/>
+  <rect class="ok-box" x="640" y="366" width="260" height="60" rx="10"/>
+  <text class="n strong" x="658" y="391">report.md</text><text class="s" x="658" y="412">ranked by impact, evidence cited</text>
+</svg>

@@ -98,9 +98,9 @@ if (navigator.clipboard) {
     btn.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(code.innerText.replace(/\n$/, ''));
-        btn.classList.add('done'); $('span', btn).textContent = 'Copied';
-        setTimeout(() => { btn.classList.remove('done'); $('span', btn).textContent = 'Copy'; }, 1800);
-      } catch (e) { $('span', btn).textContent = 'Press Ctrl+C'; }
+        btn.classList.add('done'); $('.copy-label', btn).textContent = 'Copied';
+        setTimeout(() => { btn.classList.remove('done'); $('.copy-label', btn).textContent = 'Copy'; }, 1800);
+      } catch (e) { $('.copy-label', btn).textContent = 'Press Ctrl+C'; }
     });
   });
 }
@@ -178,4 +178,38 @@ if (dlg) {
       e.preventDefault(); open();
     }
   });
+}
+
+/* ---------- progress tracker: tick boxes, remembered in this browser ---------- */
+const tracker = $('.prose[data-tracker]');
+if (tracker) {
+  const boxes = $$('input[type="checkbox"]', tracker);
+  const key = 'tracker:' + tracker.dataset.tracker;
+  let state = [];
+  try { const saved = JSON.parse(localStorage.getItem(key) || 'null'); if (saved && saved.n === boxes.length) state = saved.v; } catch (e) {}
+  const bar = document.createElement('div');
+  bar.className = 'tracker-bar';
+  bar.innerHTML = '<div class="tracker-head"><strong class="tracker-count"></strong><span class="tracker-note">Saved in this browser only.</span>' +
+    '<button type="button" class="tracker-reset">Reset</button></div><div class="tracker-meter" role="progressbar" aria-label="Progress" aria-valuemin="0"><span></span></div>';
+  tracker.prepend(bar);
+  const meter = $('.tracker-meter', bar);
+  const update = () => {
+    const done = boxes.filter(b => b.checked).length;
+    $('.tracker-count', bar).textContent = `${done} of ${boxes.length} done (${Math.round(done * 100 / boxes.length)}%)`;
+    meter.setAttribute('aria-valuemax', boxes.length); meter.setAttribute('aria-valuenow', done);
+    $('span', meter).style.width = (done * 100 / boxes.length) + '%';
+  };
+  const save = () => { try { localStorage.setItem(key, JSON.stringify({ n: boxes.length, v: boxes.map(b => b.checked) })); } catch (e) {} };
+  boxes.forEach((b, i) => {
+    b.disabled = false;
+    if (typeof state[i] === 'boolean') b.checked = state[i];
+    const li = b.closest('li'); if (li) li.classList.add('task');
+    b.setAttribute('aria-label', (li ? li.textContent : '').trim().slice(0, 120));
+    b.addEventListener('change', () => { save(); update(); });
+  });
+  $('.tracker-reset', bar).addEventListener('click', () => {
+    if (!confirm('Clear all ticks on this page?')) return;
+    boxes.forEach(b => { b.checked = false; }); try { localStorage.removeItem(key); } catch (e) {} update();
+  });
+  update();
 }

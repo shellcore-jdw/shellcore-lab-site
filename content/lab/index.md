@@ -39,6 +39,8 @@ Everything is built from a runbook I wrote first. It's the source of truth for w
 
 ## Networks
 
+{{< diagram name="network" caption="fw01 is the only path between segments. Tier tags show which admin tier may manage each host." >}}
+
 Each segment is a libvirt network with no IP address on the host, so it's a plain virtual switch.
 **fw01 (OPNsense) is the only router between segments**, so every flow from one segment to
 another crosses a firewall rule I wrote.

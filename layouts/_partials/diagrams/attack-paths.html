@@ -1,0 +1,31 @@
+<svg class="dg dg-paths" viewBox="0 0 920 330" role="img" aria-labelledby="dga-t dga-d">
+  <title id="dga-t">The two attack paths from the first audit</title>
+  <desc id="dga-d">Path 1: any domain user gets root on lnx01 through the audit account's sudo rule (finding 4) or an unpatched kernel (finding 2), picks up Tier 1 Kerberos tickets that lnx01 kept (finding 8), uses Tier 1's admin rights on the root CA (finding 1), and issues a logon certificate for any account, which is the whole domain. Path 2: any domain user gets a shell on a workstation through password SSH (finding 3) and harvests the unmanaged extra local admin on ws02 (finding 7). All of these findings are fixed or disabled.</desc>
+  <defs><marker id="dga-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrowhead" d="M0 0 10 5 0 10z"/></marker></defs>
+
+  <text class="step" x="20" y="22">PATH 1</text>
+  <rect class="box" x="20" y="34" width="150" height="76" rx="10"/><text class="n strong" x="95" y="66" text-anchor="middle">Any domain</text><text class="n strong" x="95" y="86" text-anchor="middle">user</text>
+  <rect class="box" x="207" y="34" width="150" height="76" rx="10"/><text class="n strong" x="282" y="66" text-anchor="middle">root on</text><text class="n strong" x="282" y="86" text-anchor="middle">lnx01</text>
+  <rect class="box" x="394" y="34" width="150" height="76" rx="10"/><text class="n strong" x="469" y="66" text-anchor="middle">Tier 1</text><text class="n strong" x="469" y="86" text-anchor="middle">tickets</text>
+  <rect class="box" x="581" y="34" width="150" height="76" rx="10"/><text class="n strong" x="656" y="66" text-anchor="middle">root CA</text><text class="n strong" x="656" y="86" text-anchor="middle">ca01</text>
+  <rect class="bad-box" x="768" y="34" width="132" height="76" rx="10"/><text class="n strong" x="834" y="66" text-anchor="middle">whole</text><text class="n strong" x="834" y="86" text-anchor="middle">domain</text>
+  <path class="link" d="M170 72 H205" marker-end="url(#dga-a)"/><path class="link" d="M357 72 H392" marker-end="url(#dga-a)"/>
+  <path class="link" d="M544 72 H579" marker-end="url(#dga-a)"/><path class="link" d="M731 72 H766" marker-end="url(#dga-a)"/>
+  <text class="s" x="188" y="134" text-anchor="middle">#4 sudo rule</text><text class="s" x="188" y="152" text-anchor="middle">#2 kernel</text>
+  <text class="s" x="375" y="134" text-anchor="middle">#8 kept</text><text class="s" x="375" y="152" text-anchor="middle">tickets</text>
+  <text class="s" x="562" y="134" text-anchor="middle">#1 Tier 1</text><text class="s" x="562" y="152" text-anchor="middle">= CA admins</text>
+  <text class="s" x="749" y="134" text-anchor="middle">cert for</text><text class="s" x="749" y="152" text-anchor="middle">any account</text>
+
+  <text class="step" x="20" y="196">PATH 2</text>
+  <rect class="box" x="20" y="208" width="150" height="76" rx="10"/><text class="n strong" x="95" y="240" text-anchor="middle">Any domain</text><text class="n strong" x="95" y="260" text-anchor="middle">user</text>
+  <rect class="box" x="207" y="208" width="150" height="76" rx="10"/><text class="n strong" x="282" y="240" text-anchor="middle">workstation</text><text class="n strong" x="282" y="260" text-anchor="middle">shell</text>
+  <rect class="bad-box" x="394" y="208" width="150" height="76" rx="10"/><text class="n strong" x="469" y="240" text-anchor="middle">local admin</text><text class="n strong" x="469" y="260" text-anchor="middle">harvest</text>
+  <path class="link" d="M170 246 H205" marker-end="url(#dga-a)"/><path class="link" d="M357 246 H392" marker-end="url(#dga-a)"/>
+  <text class="s" x="188" y="308" text-anchor="middle">#3 password SSH</text>
+  <text class="s" x="375" y="308" text-anchor="middle">#7 extra admin</text>
+
+  <rect class="ok-box" x="581" y="208" width="319" height="76" rx="10"/>
+  <text class="n strong" x="600" y="236">Every edge is now cut</text>
+  <text class="s" x="600" y="258">#1–#4 and #8 fixed, #7 disabled</text>
+  <text class="s" x="600" y="276">(2026-12-14). #n = finding number.</text>
+</svg>

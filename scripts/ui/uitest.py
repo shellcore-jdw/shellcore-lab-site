@@ -62,7 +62,7 @@ try:
     clip = b.js('navigator.clipboard.readText()')
     want = b.js('document.querySelector("figure.code pre").innerText.replace(/\\n$/,"")')
     ok(clip == want, f'copy button copies the code ({len(clip or "")} chars)')
-    ok(b.js('document.querySelector("figure.code .copy span").textContent') == 'Copied', 'copy button says Copied')
+    ok(b.js('document.querySelector("figure.code .copy .copy-label").textContent') == 'Copied', 'copy button says Copied')
 
     # search via "/" key
     b.go('/lab/')
@@ -107,6 +107,21 @@ try:
     b.shot(f'{S}/ui-footer-phone.png')
     b.viewport(390, 844, True); b.go('/')
     b.shot(f'{S}/ui-home-phone.png', full=True)
+    # progress tracker persists; 404 page; diagrams follow the site theme
+    b.viewport(1440, 900); b.scheme('light')
+    b.go('/build/appendix-d-progress-tracker/')
+    b.js('localStorage.clear()'); b.go('/build/appendix-d-progress-tracker/')
+    b.click('.prose li.task input'); b.go('/build/appendix-d-progress-tracker/')
+    ok(b.js('document.querySelector(".tracker-count").textContent').startswith('1 of'), 'tracker tick survives a reload')
+    b.js('localStorage.clear()')
+    b.go('/no-such-page/'); b.errors()
+    ok(b.js('document.title').startswith('404'), '404 page served for a missing URL')
+    b.go('/findings/')
+    light = b.js('getComputedStyle(document.querySelector(".dg .box")).fill')
+    b.js('document.querySelector("[data-set-theme=dark]").click()')
+    dark = b.js('getComputedStyle(document.querySelector(".dg .box")).fill')
+    ok(light != dark, f'diagram colours follow the theme toggle ({light} -> {dark})')
+    b.js('document.querySelector("[data-set-theme=auto]").click()')
     print('leftover errors:', b.errors())
 finally:
     b.close()

@@ -18,6 +18,7 @@
       <button class="search-trigger" type="button" data-search-open aria-haspopup="dialog" aria-label="Search the site">
         {{ partial "icon.html" "search" }}<span class="search-trigger-label">Search</span><kbd class="search-kbd" aria-hidden="true">/</kbd>
       </button>
+      {{ with site.Params.repo }}<a class="icon-btn header-gh" href="{{ . }}" rel="noopener" aria-label="Source on GitHub" title="Source on GitHub">{{ partial "icon.html" "github" }}</a>{{ end }}
       <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Colour theme: follow system" title="Colour theme: follow system">
         <span class="t-auto">{{ partial "icon.html" "auto" }}</span><span class="t-light">{{ partial "icon.html" "sun" }}</span><span class="t-dark">{{ partial "icon.html" "moon" }}</span>
       </button>

@@ -4,6 +4,7 @@ linkTitle: 'D. Progress tracker'
 description: Every milestone in the build, as a checklist.
 weight: 160
 toc: false
+tracker: true
 sources:
   - title: AD Lab Build Runbook (my own build document)
     note: Appendix D (pages 128–129 of the PDF)

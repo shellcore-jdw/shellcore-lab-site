@@ -25,15 +25,7 @@ sources:
 
 The audit box, audit01, sits alone on the MGMT segment. Every night it does this:
 
-```text
-02:30  systemd timer -> run.sh            (as the local user "audit")
-        |-- kinit svc-audit from a keytab  (Kerberos ticket for the domain)
-        |-- collect-windows.sh             GPO report and user flags (from dc01), security policy from every Windows host
-        |-- collect-linux.sh               lnx01: effective sshd config, ports, packages, realm, pending security updates
-        |-- scan-linux.sh                  lnx01: Lynis, OpenSCAP (CIS Server Level 1)
-        |-- diff against the previous night -> drift.diff
-        `-- claude -p "<audit prompt>"     the agent investigates live and writes report.md
-```
+{{< diagram name="audit-pipeline" caption="The nightly run. Steps 1–3 are fixed scripts that do the same thing every night; only step 4 is the AI agent, and it can run only the five commands listed." >}}
 
 The collectors and scanners give a fixed, repeatable baseline, and the diff shows what changed.
 The agent then does what a person would: it reads the evidence, follows up anything odd with its own
