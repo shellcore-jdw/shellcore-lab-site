@@ -1,0 +1,30 @@
+# Hugo config. Docs: https://gohugo.io/configuration/
+baseURL = '/'
+locale = 'en'
+title = 'ad.shellcore.net: an AD lab, built, audited and fixed'
+
+# No taxonomies, RSS or sitemap yet. RSS and the sitemap need the final absolute
+# baseURL; enable them when the custom domain is set (see README).
+disableKinds = ['taxonomy', 'term', 'rss', 'sitemap']
+
+enableRobotsTXT = true
+
+[params]
+  description = 'A homelab Active Directory build with tiered admin, an AI-assisted read-only audit, and the fixes that followed.'
+
+[markup.goldmark.renderer]
+  unsafe = false            # no raw HTML in Markdown (https://gohugo.io/configuration/markup/)
+
+[markup.highlight]
+  noClasses = false         # CSS classes; styles generated into assets/css/chroma.css
+  lineNos = false
+
+[markup.tableOfContents]
+  startLevel = 2
+  endLevel = 3
+  ordered = false
+
+[[menus.main]]
+  name = 'Home'
+  pageRef = '/'
+  weight = 10

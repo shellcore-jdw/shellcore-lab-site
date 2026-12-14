@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 560" role="img" aria-labelledby="t d">
+  <title id="t">Lab network and admin tiers</title>
+  <desc id="d">fw01 (OPNsense) routes between four isolated segments. SERVERS 10.10.10.0/24 holds dc01, dc02 and ca01 (Tier 0) and fs01 and sql01 (Tier 1). CLIENTS 10.10.20.0/24 holds ws01 and ws02 (Tier 2) and lnx01 (Tier 1). MGMT 10.10.50.0/24 holds audit01. ATTACK 10.10.99.0/24 holds the attack box. fw01's WAN reaches the internet through the KVM host's NAT network.</desc>
+  <style>
+    .bg { fill: #fdfdfc; }
+    .box { fill: #ffffff; stroke: #c9ced6; stroke-width: 1.5; }
+    .fw { fill: #eef4fb; stroke: #1f5fae; stroke-width: 2; }
+    .wan { fill: #f4f5f7; stroke: #c9ced6; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .link { stroke: #8a94a3; stroke-width: 2; fill: none; }
+    .h { font: 700 17px system-ui, sans-serif; fill: #1d2125; }
+    .s { font: 13px ui-monospace, Menlo, Consolas, monospace; fill: #5b6470; }
+    .n { font: 14px ui-monospace, Menlo, Consolas, monospace; fill: #1d2125; }
+    .t0 { fill: #b42318; } .t1 { fill: #b54708; } .t2 { fill: #1f5fae; } .tx { fill: #5b6470; }
+    .tag { font: 700 11px system-ui, sans-serif; fill: #ffffff; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #111418; }
+      .box { fill: #171b21; stroke: #2f3640; }
+      .fw { fill: #16202c; stroke: #7cb3ff; }
+      .wan { fill: #171b21; stroke: #2f3640; }
+      .link { stroke: #6b7583; }
+      .h, .n { fill: #e4e7eb; } .s { fill: #9aa4af; }
+      .t0 { fill: #d0453a; } .t1 { fill: #c9631c; } .t2 { fill: #3d7fd1; } .tx { fill: #5b6470; }
+    }
+  </style>
+  <rect class="bg" width="920" height="560"/>
+
+  <!-- WAN chain -->
+  <rect class="wan" x="300" y="16" width="320" height="58" rx="8"/>
+  <text class="h" x="460" y="40" text-anchor="middle">Internet</text>
+  <text class="s" x="460" y="60" text-anchor="middle">via KVM host NAT (192.168.122.0/24)</text>
+  <path class="link" d="M460 74 V122"/>
+
+  <!-- fw01 -->
+  <rect class="fw" x="370" y="122" width="180" height="70" rx="8"/>
+  <text class="h" x="460" y="152" text-anchor="middle">fw01</text>
+  <text class="s" x="460" y="173" text-anchor="middle">OPNsense, the only router</text>
+
+  <!-- links to segments -->
+  <path class="link" d="M370 157 H250 V230"/>
+  <path class="link" d="M550 157 H670 V230"/>
+  <path class="link" d="M410 192 V400 H250 V420"/>
+  <path class="link" d="M510 192 V400 H670 V420"/>
+
+  <!-- SERVERS -->
+  <rect class="box" x="40" y="230" width="420" height="160" rx="8"/>
+  <text class="h" x="60" y="256">SERVERS</text><text class="s" x="160" y="256">10.10.10.0/24</text>
+  <rect class="t0" x="60" y="272" width="26" height="18" rx="3"/><text class="tag" x="73" y="285" text-anchor="middle">T0</text>
+  <text class="n" x="96" y="286">dc01 .10   dc02 .11   (DCs, DNS, DHCP)</text>
+  <rect class="t0" x="60" y="302" width="26" height="18" rx="3"/><text class="tag" x="73" y="315" text-anchor="middle">T0</text>
+  <text class="n" x="96" y="316">ca01 .20   (enterprise root CA)</text>
+  <rect class="t1" x="60" y="332" width="26" height="18" rx="3"/><text class="tag" x="73" y="345" text-anchor="middle">T1</text>
+  <text class="n" x="96" y="346">fs01 .30   (files, DFS)</text>
+  <rect class="t1" x="60" y="362" width="26" height="18" rx="3"/><text class="tag" x="73" y="375" text-anchor="middle">T1</text>
+  <text class="n" x="96" y="376">sql01 .40  (SQL Server)</text>
+
+  <!-- CLIENTS -->
+  <rect class="box" x="490" y="230" width="390" height="160" rx="8"/>
+  <text class="h" x="510" y="256">CLIENTS</text><text class="s" x="604" y="256">10.10.20.0/24</text>
+  <rect class="t2" x="510" y="272" width="26" height="18" rx="3"/><text class="tag" x="523" y="285" text-anchor="middle">T2</text>
+  <text class="n" x="546" y="286">ws01 .101  (Windows 11)</text>
+  <rect class="t2" x="510" y="302" width="26" height="18" rx="3"/><text class="tag" x="523" y="315" text-anchor="middle">T2</text>
+  <text class="n" x="546" y="316">ws02 .102  (Windows 11)</text>
+  <rect class="t1" x="510" y="332" width="26" height="18" rx="3"/><text class="tag" x="523" y="345" text-anchor="middle">T1</text>
+  <text class="n" x="546" y="346">lnx01 .50  (Rocky Linux, SSSD)</text>
+  <text class="s" x="510" y="376">DHCP from the DCs via fw01 relay</text>
+
+  <!-- MGMT -->
+  <rect class="box" x="40" y="420" width="420" height="110" rx="8"/>
+  <text class="h" x="60" y="446">MGMT</text><text class="s" x="132" y="446">10.10.50.0/24</text>
+  <text class="n" x="60" y="476">audit01 .60  (read-only audit box,</text>
+  <text class="n" x="60" y="496">             nightly AI-assisted audit)</text>
+  <text class="s" x="60" y="518">alone on its segment, so its traffic crosses fw01</text>
+
+  <!-- ATTACK -->
+  <rect class="box" x="490" y="420" width="390" height="110" rx="8"/>
+  <text class="h" x="510" y="446">ATTACK</text><text class="s" x="594" y="446">10.10.99.0/24</text>
+  <text class="n" x="510" y="476">attacker  (Debian, Phase 7)</text>
+  <text class="s" x="510" y="500">reaches SERVERS and CLIENTS;</text>
+  <text class="s" x="510" y="518">no lab traffic out to the internet</text>
+</svg>

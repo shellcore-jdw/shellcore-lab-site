@@ -1,0 +1,83 @@
+/* Site styles. Plain CSS, no framework. Light/dark follow the OS setting. */
+:root {
+  --bg: #fdfdfc; --fg: #1d2125; --muted: #5b6470; --line: #e3e6ea;
+  --accent: #1f5fae; --accent-bg: #eef4fb; --code-bg: #f4f5f7;
+  --high: #b42318; --med: #b54708; --low: #1f5fae; --ok: #067647;
+  --measure: 72ch;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111418; --fg: #e4e7eb; --muted: #9aa4af; --line: #2a3038;
+    --accent: #7cb3ff; --accent-bg: #16202c; --code-bg: #171b21;
+    --high: #ff8a80; --med: #ffb366; --low: #7cb3ff; --ok: #5fd39a;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.65 var(--font); }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--bg); padding: .5rem 1rem; z-index: 10; }
+.wrap { max-width: calc(var(--measure) + 4rem); margin: 0 auto; padding: 0 1.25rem; }
+
+/* Header and nav */
+.site-header { border-bottom: 1px solid var(--line); }
+.header-inner { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1.5rem; padding-top: .9rem; padding-bottom: .9rem; }
+.site-title { font-family: var(--mono); font-weight: 700; color: var(--fg); text-decoration: none; }
+.site-header nav ul { display: flex; flex-wrap: wrap; gap: .25rem 1rem; list-style: none; margin: 0; padding: 0; }
+.site-header nav a { color: var(--muted); text-decoration: none; font-size: .95rem; }
+.site-header nav a:hover, .site-header nav a[aria-current="page"] { color: var(--fg); text-decoration: underline; }
+
+/* Content */
+main { padding: 2rem 0 3rem; }
+.prose { max-width: var(--measure); }
+.prose h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .5rem; }
+.prose h2 { font-size: 1.4rem; margin: 2.2rem 0 .6rem; padding-top: .4rem; border-top: 1px solid var(--line); }
+.prose h3 { font-size: 1.12rem; margin: 1.6rem 0 .4rem; }
+.lede { font-size: 1.15rem; color: var(--muted); margin: 0 0 .5rem; }
+.meta, .post-list time { color: var(--muted); font-size: .9rem; }
+.page-head { margin-bottom: 1.5rem; }
+blockquote { margin: 1rem 0; padding: .6rem 1rem; border-left: 4px solid var(--accent); background: var(--accent-bg); }
+blockquote p { margin: .3rem 0; }
+img { max-width: 100%; height: auto; }
+figure { margin: 1.5rem 0; }
+figcaption { color: var(--muted); font-size: .9rem; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+
+/* Code */
+code, pre { font-family: var(--mono); font-size: .88em; }
+:not(pre) > code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+pre { background: var(--code-bg); padding: .9rem 1rem; border-radius: 6px; overflow-x: auto; line-height: 1.45; border: 1px solid var(--line); }
+.highlight pre { background: var(--code-bg) !important; }
+
+/* Tables: scroll horizontally on small screens */
+table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1rem 0; font-size: .93rem; }
+th, td { border: 1px solid var(--line); padding: .4rem .6rem; text-align: left; vertical-align: top; }
+th { background: var(--code-bg); }
+
+/* Table of contents */
+.toc { border: 1px solid var(--line); border-radius: 6px; padding: .6rem 1rem; margin: 0 0 1.5rem; font-size: .93rem; }
+.toc-title { margin: 0 0 .3rem; font-weight: 600; }
+.toc ul { margin: 0; padding-left: 1.1rem; }
+
+/* Home cards and lists */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; margin-top: 2rem; max-width: var(--measure); }
+.card { display: block; padding: 1rem; border: 1px solid var(--line); border-radius: 8px; color: var(--fg); text-decoration: none; }
+.card:hover { border-color: var(--accent); }
+.card h2 { font-size: 1.05rem; margin: 0 0 .3rem; border: 0; padding: 0; }
+.card p { margin: 0; color: var(--muted); font-size: .93rem; }
+.post-list { list-style: none; padding: 0; }
+.post-list li { margin: .6rem 0; }
+.post-list .desc { display: block; color: var(--muted); font-size: .93rem; }
+
+/* Severity labels: use in Markdown as **High**, etc. via plain text; classes kept for future render hooks */
+.sev-high { color: var(--high); } .sev-med { color: var(--med); } .sev-low { color: var(--low); } .sev-ok { color: var(--ok); }
+
+/* Sources and footer */
+.sources { margin-top: 2.5rem; font-size: .93rem; }
+.sources h2 { font-size: 1.05rem; }
+.site-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .88rem; padding: 1.2rem 0 2rem; }
+.site-footer p { max-width: var(--measure); margin: .4rem 0; }
