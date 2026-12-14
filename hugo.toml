@@ -32,6 +32,20 @@ enableGitInfo = true         # page 'Last updated' dates come from git history
   repoBranch = 'main'
   licenseName = 'CC BY 4.0'
   licenseURL = 'https://creativecommons.org/licenses/by/4.0/'
+  kicker = 'AD lab reference'
+  [params.author]
+    handle = 'shellcore'
+    url = 'https://shellcore.net/'
+    photo = 'img/shellcore.jpg'
+    linkedin = 'https://www.linkedin.com/in/justin-walters-36a579256'
+  [[params.family]]
+    name = 'shellcore.net'
+    url = 'https://shellcore.net/'
+    about = 'Software beneath the surface: reverse engineering, assembly, executable formats.'
+  [[params.family]]
+    name = 'mikanko'
+    url = 'https://mikanko.shellcore.net/'
+    about = 'A RHEL 8, 9 and 10 lab: controlled patching, central identity, read-only audits.'
 
 [markup.goldmark.renderer]
   unsafe = false            # no raw HTML in Markdown (https://gohugo.io/configuration/markup/)
@@ -78,7 +92,7 @@ enableGitInfo = true         # page 'Last updated' dates come from git history
 [[params.sidebar]]
   id = 'start'
   title = 'Start here'
-  pages = ['/', '/lab']
+  pages = ['/', '/lab', '/about']
 [[params.sidebar]]
   id = 'runbook'
   title = 'Runbook'

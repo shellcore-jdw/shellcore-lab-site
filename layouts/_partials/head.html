@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark">
 <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} · {{ site.Params.shortTitle }}{{ end }}</title>
 <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ site.Params.description }}{{ end }}">
 <meta property="og:title" content="{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }}{{ end }}">
@@ -12,6 +12,7 @@
 {{- end }}
 <meta property="og:site_name" content="{{ site.Params.shortTitle }}">
 <meta property="og:locale" content="en_GB">
+<meta name="author" content="{{ site.Params.author.handle }}">
 <meta property="og:image" content="{{ "img/social-card.png" | absURL }}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -23,11 +24,9 @@
 {{- with site.GetPage "/log" }}{{ with .OutputFormats.Get "rss" }}
 <link rel="alternate" type="application/rss+xml" href="{{ .Permalink }}" title="{{ site.Params.shortTitle }} log">
 {{- end }}{{ end }}
-<meta name="theme-color" content="#f7f8fa" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0a0e14">
 <link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
-{{- /* Sets the saved light/dark choice before first paint, so there's no flash. Loaded from 'self' to keep the CSP strict. */}}
-{{- $theme := resources.Get "js/theme-init.js" | js.Build (dict "minify" true) | resources.Fingerprint "sha256" }}
-<script src="{{ $theme.RelPermalink }}" integrity="{{ $theme.Data.Integrity }}"></script>
-{{- $css := slice (resources.Get "css/site.css") (resources.Get "css/chroma.css") | resources.Concat "css/bundle.css" | resources.Minify | resources.Fingerprint "sha256" }}
+<link rel="preload" as="font" type="font/woff2" href="{{ "fonts/inter-roman.woff2" | relURL }}" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="{{ "fonts/jetbrains-mono-roman.woff2" | relURL }}" crossorigin>
+{{- $css := slice (resources.Get "css/fonts.css") (resources.Get "css/site.css") (resources.Get "css/chroma.css") | resources.Concat "css/bundle.css" | resources.Minify | resources.Fingerprint "sha256" }}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">

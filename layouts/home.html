@@ -2,90 +2,87 @@
 {{- $groups := partialCached "nav-groups.html" "groups" }}
 {{- $runbook := index $groups 1 }}{{ $audit := index $groups 2 }}{{ $log := index $groups 3 }}
 {{- $words := 0 }}{{ range $runbook.pages }}{{ $words = add $words .WordCount }}{{ end }}
-<section class="hero" aria-labelledby="hero-h">
-  <div class="hero-text">
-    <p class="eyebrow">Homelab · Active Directory · Security</p>
-    <h1 id="hero-h">{{ site.Params.tagline }}</h1>
-    <p class="hero-lede">{{ .Description }}</p>
-    <div class="hero-actions">
-      <a class="btn btn-primary" href="{{ (index $runbook.pages 0).RelPermalink }}">{{ partial "icon.html" "book" }} Read the runbook</a>
-      <a class="btn" href="{{ "/findings/" | relURL }}">{{ partial "icon.html" "bug" }} What the audit found</a>
+<div class="home">
+<div class="sheet">
+  <section class="cell span-12 intro" aria-labelledby="hero-h">
+    <div class="intro-text">
+      <p class="label">{{ site.Params.kicker }}</p>
+      <h1 id="hero-h" class="intro-title">{{ site.Params.tagline }}.</h1>
+      <p class="intro-sub">{{ .Description }}</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="{{ (index $runbook.pages 0).RelPermalink }}">Read the runbook <span aria-hidden="true">→</span></a>
+        <a class="btn" href="{{ "/findings/" | relURL }}">What the audit found</a>
+      </div>
+      <p class="byline">Built by <a href="{{ "/about/" | relURL }}">{{ site.Params.author.handle }}</a>. A homelab, written up as evidence.</p>
     </div>
-  </div>
-  <ul class="stats" aria-label="The project in numbers">
-    <li class="stat-runbook"><a href="{{ "/build/" | relURL }}">
-      <span class="stat-label">Runbook</span><span class="stat-num">{{ len $runbook.pages }}</span>
-      <span class="stat-note">pages, {{ lang.FormatNumberCustom 0 (math.Round (div $words 1000.0)) }}k words, every command</span></a></li>
-    <li class="stat-findings"><a href="{{ "/findings/" | relURL }}">
-      <span class="stat-label">Findings</span><span class="stat-num">14</span>
-      <span class="stat-note">13 issues and 1 note, from the first full audit</span></a></li>
-    <li class="stat-fixed"><a href="{{ "/findings/#status-at-a-glance" | relURL }}">
-      <span class="stat-label">Fixed</span><span class="stat-num">10</span>
-      <span class="stat-note">of 14; also 2 partly, 1 unverifiable, 1 note</span></a></li>
-    <li class="stat-regressions"><a href="{{ "/lessons/" | relURL }}">
-      <span class="stat-label">Regressions</span><span class="stat-num">2</span>
-      <span class="stat-note">caused by fixes, caught by the audit</span></a></li>
-  </ul>
-</section>
-
-<section class="lab-map" aria-labelledby="map-h">
-  <h2 id="map-h">The lab at a glance</h2>
-  <figure>
-    {{ partial "diagrams/network.html" . }}
-    <figcaption>Four isolated segments, one firewall between them, three admin tiers. <a class="nowrap" href="{{ "/lab/" | relURL }}">About the lab {{ partial "icon.html" "arrow-right" }}</a></figcaption>
-  </figure>
-</section>
-
-<section class="specs-band" aria-labelledby="specs-h">
-  <h2 id="specs-h">Lab specs at a glance</h2>
-  {{ partial "lab-specs.html" . }}
-</section>
-
-<section class="paths" aria-labelledby="paths-h">
-  <h2 id="paths-h">Where to start</h2>
-  <div class="routes">
-    {{- $routes := slice
-      (dict "icon" "shield" "title" "Reviewing my work" "time" "about 10 minutes" "intro" "What was built, what the audit found, and how I handled what went wrong."
-            "pages" (slice "/lab" "/findings" "/lessons" "/fixes"))
-      (dict "icon" "server" "title" "Building your own lab" "time" "a few weekends" "intro" "The full runbook, from an empty host to forest recovery, with every command."
-            "pages" (slice "/build/design" "/build/phase-0-host-prep" "/build" "/build/appendix-d-progress-tracker"))
-      (dict "icon" "terminal" "title" "Curious about the AI audit" "time" "about 15 minutes" "intro" "How an AI agent audits a domain without being able to change it, and where it got things wrong."
-            "pages" (slice "/audit" "/build/phase-9-audit-box" "/build/phase-9-collection-and-agents" "/lessons"))
-    }}
-    {{- range $routes }}
-    <section class="route">
-      <h3><span class="pc-icon">{{ partial "icon.html" .icon }}</span>{{ .title }}</h3>
-      <p class="route-time">{{ partial "icon.html" "clock" }}{{ .time }}</p>
-      <p>{{ .intro }}</p>
-      <ol>
-        {{- range .pages }}{{ with site.GetPage . }}
-        <li><a href="{{ .RelPermalink }}">{{ if .IsSection }}{{ if eq .Section "build" }}Runbook overview{{ else }}{{ .LinkTitle }}{{ end }}{{ else }}{{ .LinkTitle }}{{ end }}</a></li>
-        {{- end }}{{ end }}
-      </ol>
-    </section>
-    {{- end }}
-  </div>
-</section>
-
-<div class="home-cols">
-  <section class="home-about prose" aria-label="About this project">
-    {{ .Content }}
+    <a class="intro-photo" href="{{ "/about/" | relURL }}" aria-label="About {{ site.Params.author.handle }}">
+      <img src="{{ site.Params.author.photo | relURL }}" width="600" height="600" alt="{{ site.Params.author.handle }}">
+    </a>
   </section>
-  <aside class="home-side">
-    <section aria-labelledby="latest-h">
-      <h2 id="latest-h">Latest from the log</h2>
-      <ol class="mini-list">
-      {{- range first 3 (after 1 $log.pages) }}
-        <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan 2006" }}</time></li>
-      {{- end }}
-      </ol>
-    </section>
-    <section aria-labelledby="audit-h">
-      <h2 id="audit-h">The audit, in order</h2>
-      <ol class="mini-list numbered">
-      {{- range $audit.pages }}<li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></li>{{ end }}
-      </ol>
-    </section>
-  </aside>
+
+  {{- $stats := slice
+      (dict "cls" "runbook" "label" "Runbook" "num" (len $runbook.pages) "note" (printf "pages, %sk words, every command" (lang.FormatNumberCustom 0 (math.Round (div $words 1000.0)))) "url" "/build/")
+      (dict "cls" "findings" "label" "Findings" "num" 14 "note" "13 issues and 1 note, from the first full audit" "url" "/findings/")
+      (dict "cls" "fixed" "label" "Fixed" "num" 10 "note" "of 14; also 2 partly, 1 unverifiable, 1 note" "url" "/findings/#status-at-a-glance")
+      (dict "cls" "regressions" "label" "Regressions" "num" 2 "note" "caused by fixes, caught by the audit" "url" "/lessons/")
+  }}
+  {{- range $stats }}
+  <a class="cell span-3 stat stat-{{ .cls }}" href="{{ .url | relURL }}">
+    <span class="label">{{ .label }}</span>
+    <span class="stat-num">{{ .num }}</span>
+    <span class="stat-note">{{ .note }}</span>
+  </a>
+  {{- end }}
+
+  <section class="cell span-12 lab-map" aria-labelledby="map-h">
+    <h2 class="label" id="map-h">The lab at a glance</h2>
+    <figure>
+      {{ partial "diagrams/network.html" . }}
+      <figcaption>Four isolated segments, one firewall between them, three admin tiers. <a class="nowrap" href="{{ "/lab/" | relURL }}">About the lab →</a></figcaption>
+    </figure>
+    {{ partial "lab-specs.html" . }}
+  </section>
+
+  {{- $routes := slice
+    (dict "title" "Reviewing my work" "time" "about 10 minutes" "intro" "What was built, what the audit found, and how I handled what went wrong."
+          "pages" (slice "/lab" "/findings" "/lessons" "/fixes"))
+    (dict "title" "Building your own lab" "time" "a few weekends" "intro" "The full runbook, from an empty host to forest recovery, with every command."
+          "pages" (slice "/build/design" "/build/phase-0-host-prep" "/build" "/build/appendix-d-progress-tracker"))
+    (dict "title" "Curious about the AI audit" "time" "about 15 minutes" "intro" "How an AI agent audits a domain without being able to change it, and where it got things wrong."
+          "pages" (slice "/audit" "/build/phase-9-audit-box" "/build/phase-9-collection-and-agents" "/lessons"))
+  }}
+  {{- range $i, $r := $routes }}
+  <section class="cell span-4 route" aria-labelledby="route-{{ $i }}">
+    <p class="label">Start here <span class="label-count">{{ $r.time }}</span></p>
+    <h2 id="route-{{ $i }}">{{ $r.title }}</h2>
+    <p>{{ $r.intro }}</p>
+    <ol>
+      {{- range $r.pages }}{{ with site.GetPage . }}
+      <li><a href="{{ .RelPermalink }}">{{ if and .IsSection (eq .Section "build") }}Runbook overview{{ else }}{{ .LinkTitle }}{{ end }}</a></li>
+      {{- end }}{{ end }}
+    </ol>
+  </section>
+  {{- end }}
+
+  <section class="cell span-6" aria-labelledby="latest-h">
+    <h2 class="label" id="latest-h">Latest <span class="label-count">{{ len (after 1 $log.pages) }}</span></h2>
+    <ol class="index">
+    {{- range first 4 (after 1 $log.pages) }}
+      <li><a href="{{ .RelPermalink }}"><span class="index-title">{{ .LinkTitle }}</span><span class="index-meta">{{ .ReadingTime }} min read · {{ .Date.Format "2006-01-02" }}</span></a></li>
+    {{- end }}
+    </ol>
+  </section>
+  <section class="cell span-6" aria-labelledby="audit-h">
+    <h2 class="label" id="audit-h">The audit, in order <span class="label-count">{{ len $audit.pages }}</span></h2>
+    <ol class="index numbered">
+    {{- range $audit.pages }}<li><a href="{{ .RelPermalink }}"><span class="index-title">{{ .LinkTitle }}</span><span class="index-meta">{{ .Description | truncate 70 }}</span></a></li>{{ end }}
+    </ol>
+  </section>
+
+  <section class="cell span-12 home-about" aria-labelledby="about-h">
+    <h2 class="label" id="about-h">About this project</h2>
+    <div class="prose">{{ .Content }}</div>
+  </section>
+</div>
 </div>
 {{ end }}

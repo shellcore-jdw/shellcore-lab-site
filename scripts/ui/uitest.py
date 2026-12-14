@@ -30,21 +30,17 @@ try:
             'const r=a.getBoundingClientRect(),q=s.getBoundingClientRect();return r.top>=q.top&&r.bottom<=q.bottom})()'),
        'current page visible in the sidebar')
 
-    # theme toggle cycles auto -> light -> dark -> auto and persists
-    b.viewport(1440, 900); b.scheme('light')
-    b.go('/build/phase-6-recovery/')
-    seq = []
-    for _ in range(3):
-        b.click('[data-theme-toggle]')
-        seq.append((b.js('document.documentElement.dataset.theme || "auto"'),
-                    b.js('getComputedStyle(document.body).backgroundColor')))
-    ok([s[0] for s in seq] == ['light', 'dark', 'auto'], f'theme toggle cycles: {seq}')
-    b.click('[data-theme-toggle]'); b.click('[data-theme-toggle]')  # -> dark
-    b.go('/lab/')
-    ok(b.js('document.documentElement.dataset.theme') == 'dark', 'dark theme persists across pages')
-    b.shot(f'{S}/ui-dark-lab.png')
-    b.js('document.querySelector("[data-set-theme=auto]").click()')
-    ok(b.js('!document.documentElement.dataset.theme && !localStorage.getItem("theme")'), 'footer "Auto" resets theme')
+    # family design: dark only, self-hosted fonts, dot grid, rail, author photo and LinkedIn
+    b.viewport(1440, 900); b.go('/build/phase-6-recovery/')
+    ok(b.js('getComputedStyle(document.body).backgroundColor') == 'rgb(5, 7, 15)', 'Shellcore background colour')
+    ok(b.js('getComputedStyle(document.body,"::before").backgroundSize') == '28px 28px', 'dot grid present')
+    ok(b.js('document.fonts.check("16px Inter") && document.fonts.check("16px \'JetBrains Mono\'")') and
+       b.js('[...document.fonts].filter(f=>f.status=="loaded").length') >= 2, 'Inter and JetBrains Mono load from this site')
+    ok(b.js('getComputedStyle(document.querySelector("#sidebar")).position') == 'fixed', 'navigation rail fixed on desktop')
+    b.go('/about/')
+    ok(b.js('!!document.querySelector(".author-card img").naturalWidth'), 'About page shows the photo')
+    ok(b.js('[...document.querySelectorAll("a")].some(a=>a.href.includes("linkedin.com/in/"))'), 'About page links LinkedIn')
+    b.shot(f'{S}/ui-about.png')
 
     # outline scroll-spy
     b.go('/build/phase-6-recovery/')
@@ -107,7 +103,7 @@ try:
     b.shot(f'{S}/ui-footer-phone.png')
     b.viewport(390, 844, True); b.go('/')
     b.shot(f'{S}/ui-home-phone.png', full=True)
-    # progress tracker persists; 404 page; diagrams follow the site theme
+    # progress tracker persists; 404 page; diagrams use the site palette
     b.viewport(1440, 900); b.scheme('light')
     b.go('/build/appendix-d-progress-tracker/')
     b.js('localStorage.clear()'); b.go('/build/appendix-d-progress-tracker/')
@@ -117,11 +113,7 @@ try:
     b.go('/no-such-page/'); b.errors()
     ok(b.js('document.title').startswith('404'), '404 page served for a missing URL')
     b.go('/findings/')
-    light = b.js('getComputedStyle(document.querySelector(".dg .box")).fill')
-    b.js('document.querySelector("[data-set-theme=dark]").click()')
-    dark = b.js('getComputedStyle(document.querySelector(".dg .box")).fill')
-    ok(light != dark, f'diagram colours follow the theme toggle ({light} -> {dark})')
-    b.js('document.querySelector("[data-set-theme=auto]").click()')
+    ok(b.js('getComputedStyle(document.querySelector(".dg .box")).fill') == 'rgb(16, 20, 31)', 'diagrams use the site palette')
     # phone: Wrap appears only on overflowing code, applies to all, and is remembered
     b.viewport(390, 844, True); b.go('/build/phase-6-recovery/')
     n_over = b.js('document.querySelectorAll("figure.code.overflows").length')

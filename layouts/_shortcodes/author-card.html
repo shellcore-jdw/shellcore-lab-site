@@ -1,0 +1,12 @@
+<div class="author-card">
+  <img src="{{ site.Params.author.photo | relURL }}" width="600" height="600" alt="{{ site.Params.author.handle }}">
+  <div>
+    <p class="author-name">{{ site.Params.author.handle }}</p>
+    <p>{{ .Inner | markdownify }}</p>
+    <p class="author-links">
+      <a href="{{ site.Params.author.linkedin }}" rel="noopener me">LinkedIn →</a>
+      <a href="{{ site.Params.author.url }}" rel="noopener">shellcore.net →</a>
+      <a href="{{ site.Params.repo }}" rel="noopener">GitHub →</a>
+    </p>
+  </div>
+</div>

@@ -1,19 +1,19 @@
 {{- if lt hugo.Version "0.171.2" }}{{ errorf "This site needs Hugo 0.171.2 or later, but the build is running Hugo %s. On Cloudflare Pages, set the environment variable HUGO_VERSION=0.171.2 for this environment and retry the deployment." hugo.Version }}{{ end -}}
 <!DOCTYPE html>
-<html lang="{{ site.Language.Locale }}" dir="{{ or site.Language.Direction `ltr` }}">
+<html lang="{{ site.Language.Locale }}" dir="{{ or site.Language.Direction `ltr` }}" data-theme="dark">
 <head>
   {{ partial "head.html" . }}
 </head>
 <body class="{{ if .IsHome }}page-home{{ else }}page-doc{{ end }}">
   <a class="skip" href="#main">Skip to content</a>
   {{ partial "header.html" . }}
-  <div class="shell{{ if .IsHome }} shell-home{{ end }}">
-    {{ partial "sidebar.html" . }}
+  {{ partial "sidebar.html" . }}
+  <div class="page">
     <main id="main" tabindex="-1">
       {{ block "main" . }}{{ end }}
     </main>
+    {{ partial "footer.html" . }}
   </div>
-  {{ partial "footer.html" . }}
   {{ partial "search.html" . }}
   {{- $js := resources.Get "js/site.js" | js.Build (dict "minify" true "target" "es2020") | resources.Fingerprint "sha256" }}
   <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>

@@ -5,6 +5,8 @@ This repository holds two kinds of material under two licences.
    https://creativecommons.org/licenses/by/4.0/
    Attribution: "ad.shellcore.net lab site (github.com/shellcore-jdw/shellcore-lab-site)".
    Commands and scripts quoted inside the pages may be copied and used freely.
+   Exception: static/img/shellcore.jpg is a photo of the author. All rights reserved; it is not
+   covered by this licence.
 
 2. Site code: layouts/, assets/, scripts/, .githooks/, hugo.toml and the other build files
    MIT License
@@ -25,3 +27,6 @@ This repository holds two kinds of material under two licences.
    NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
    DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+3. Fonts: static/fonts/ holds Inter and JetBrains Mono, both under the SIL Open Font License 1.1.
+   Their licence texts are in static/fonts/.

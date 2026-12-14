@@ -1,7 +1,7 @@
 {{- $p := . }}{{ $gid := partial "current-group.html" . }}
-<nav class="breadcrumbs" aria-label="Breadcrumb">
+<nav class="crumb" aria-label="Breadcrumb">
   <ol>
-    <li><a href="{{ site.Home.RelPermalink }}">Home</a></li>
+    <li><a href="{{ site.Home.RelPermalink }}">{{ site.Params.shortTitle }}</a></li>
     {{- range partialCached "nav-groups.html" "groups" }}{{ if eq .id $gid }}
       {{- $first := index .pages 0 }}
       {{- if and (not $first.IsHome) (ne $first $p) }}

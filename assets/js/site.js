@@ -3,30 +3,6 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const root = document.documentElement;
 
-/* ---------- colour theme: auto -> light -> dark ---------- */
-const THEMES = ['auto', 'light', 'dark'];
-const themeLabel = { auto: 'follow system', light: 'light', dark: 'dark' };
-function currentTheme() { return root.dataset.theme || 'auto'; }
-function setTheme(t) {
-  if (t === 'auto') { delete root.dataset.theme; try { localStorage.removeItem('theme'); } catch (e) {} }
-  else { root.dataset.theme = t; try { localStorage.setItem('theme', t); } catch (e) {} }
-  syncTheme();
-}
-function syncTheme() {
-  const t = currentTheme();
-  $$('[data-theme-toggle]').forEach(b => {
-    b.dataset.state = t;
-    b.setAttribute('aria-label', `Colour theme: ${themeLabel[t]}. Change`);
-    b.title = `Colour theme: ${themeLabel[t]}`;
-  });
-  $$('[data-set-theme]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setTheme === t)));
-}
-$$('[data-theme-toggle]').forEach(b => b.addEventListener('click', () => {
-  setTheme(THEMES[(THEMES.indexOf(currentTheme()) + 1) % THEMES.length]);
-}));
-$$('[data-set-theme]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.setTheme)));
-syncTheme();
-
 /* ---------- sidebar drawer (small screens) ---------- */
 const sidebar = $('#sidebar');
 const navToggle = $('.nav-toggle');
