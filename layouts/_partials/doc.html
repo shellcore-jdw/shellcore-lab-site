@@ -18,6 +18,7 @@
     </div>
     {{ if and .IsSection (ne .Params.listPages false) }}{{ partial "section-list.html" . }}{{ end }}
     {{ partial "sources.html" . }}
+    {{ partial "page-actions.html" . }}
     {{ partial "pager.html" . }}
   </article>
   {{ if $toc }}

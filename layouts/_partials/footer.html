@@ -40,6 +40,8 @@
         <h2>This site</h2>
         <ul>
           <li><a href="{{ "/lab/" | relURL }}">About the lab</a></li>
+          <li><a href="{{ site.Params.repo }}" rel="noopener">Source on GitHub</a></li>
+          <li><a href="{{ site.Params.licenseURL }}" rel="license noopener">Licence: {{ site.Params.licenseName }}</a></li>
           <li><button type="button" class="linklike" data-search-open>Search <kbd>/</kbd></button></li>
           <li><span class="theme-pick" role="group" aria-label="Colour theme">
             <button type="button" data-set-theme="auto">Auto</button><button type="button" data-set-theme="light">Light</button><button type="button" data-set-theme="dark">Dark</button>
@@ -49,7 +51,7 @@
     </nav>
   </div>
   <div class="footer-bar">
-    <p>No trackers, no cookies, no external fonts or scripts. Built with <a href="https://gohugo.io/" rel="noopener">Hugo</a> {{ hugo.Version }}{{ with site.Lastmod }}{{ if not .IsZero }}, last changed <time datetime="{{ .Format "2006-01-02" }}">{{ .Format "2 January 2006" }}</time>{{ end }}{{ end }}.</p>
+    <p>Text licensed <a href="{{ site.Params.licenseURL }}" rel="license noopener">{{ site.Params.licenseName }}</a>; site code MIT. <a href="{{ site.Params.repo }}" rel="noopener">Source on GitHub</a>. No trackers, no cookies, no external fonts or scripts. Built with <a href="https://gohugo.io/" rel="noopener">Hugo</a> {{ hugo.Version }}{{ with site.Lastmod }}{{ if not .IsZero }}, last changed <time datetime="{{ .Format "2006-01-02" }}">{{ .Format "2 January 2006" }}</time>{{ end }}{{ end }}.</p>
     <a class="to-top" href="#main">{{ partial "icon.html" "arrow-up" }} Back to top</a>
   </div>
 </footer>

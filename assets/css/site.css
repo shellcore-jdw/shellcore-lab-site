@@ -339,3 +339,9 @@ dialog.search::backdrop { background: rgb(8 12 18 / .45); backdrop-filter: blur(
 
 /* chroma marks tokens it can't lex as errors; in docs that's noise, not a problem */
 .chroma .err { color: inherit !important; background: none !important; }
+
+/* edit / history links at the foot of each page */
+.page-actions { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; margin: 2rem 0 0; font-size: .88rem; }
+.page-actions a { display: inline-flex; align-items: center; gap: .4rem; color: var(--muted); text-decoration: none; }
+.page-actions a:hover { color: var(--accent); text-decoration: underline; }
+@media print { .page-actions { display: none; } }
