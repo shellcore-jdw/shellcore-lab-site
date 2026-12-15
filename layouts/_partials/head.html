@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} · {{ site.Params.shortTitle }}{{ end }}</title>
 <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ site.Params.description }}{{ end }}">
 <meta property="og:title" content="{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }}{{ end }}">
@@ -30,8 +30,6 @@
 {{- $ti := resources.Get "js/theme-init.js" | minify | resources.Fingerprint "sha256" }}
 <script src="{{ $ti.RelPermalink }}" integrity="{{ $ti.Data.Integrity }}"></script>
 <link rel="preload" as="font" type="font/woff2" href="{{ "fonts/inter-roman.woff2" | relURL }}" crossorigin>
-{{- $ti := resources.Get "js/theme-init.js" | minify | resources.Fingerprint "sha256" }}
-<script src="{{ $ti.RelPermalink }}" integrity="{{ $ti.Data.Integrity }}"></script>
 <link rel="preload" as="font" type="font/woff2" href="{{ "fonts/jetbrains-mono-roman.woff2" | relURL }}" crossorigin>
 {{- $css := slice (resources.Get "css/fonts.css") (resources.Get "css/site.css") (resources.Get "css/chroma.css") | resources.Concat "css/bundle.css" | resources.Minify | resources.Fingerprint "sha256" }}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">

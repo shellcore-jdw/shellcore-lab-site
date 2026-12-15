@@ -1,6 +1,6 @@
 {{- /* Columns headed Severity or Status get coloured pills, using the palette's status colours. */ -}}
 {{- $heads := slice }}{{ range .THead }}{{ range . }}{{ $heads = $heads | append (.Text | plainify | strings.TrimSpace) }}{{ end }}{{ end }}
-<div class="table-wrap" role="region" tabindex="0" aria-label="Table {{ add .Ordinal 1 }}, scrolls sideways">
+<div class="table-wrap{{ if ge (len $heads) 3 }} stack{{ end }}" role="region" tabindex="0" aria-label="Table {{ add .Ordinal 1 }}, scrolls sideways">
 <table{{ range $k, $v := .Attributes }}{{ if $v }} {{ $k }}="{{ $v }}"{{ end }}{{ end }}>
   <thead>
     {{- range .THead }}
@@ -17,7 +17,7 @@
       {{- else if eq $h "Status" }}
         {{- if hasPrefix $lt "fixed" }}{{ $kind = "ok" }}{{ else if hasPrefix $lt "partly" }}{{ $kind = "warn" }}{{ else if hasPrefix $lt "open" }}{{ $kind = "bad" }}{{ else if hasPrefix $lt "applied" }}{{ $kind = "info" }}{{ else if $t }}{{ $kind = "neutral" }}{{ end }}
       {{- end }}
-      <td{{ with $c.Alignment }} style="text-align: {{ . }}"{{ end }}>{{ if $kind }}<span class="pill pill-{{ $kind }}">{{ $c.Text }}</span>{{ else }}{{ $c.Text }}{{ end }}</td>
+      <td{{ with $h }} data-label="{{ . }}"{{ end }}{{ with $c.Alignment }} style="text-align: {{ . }}"{{ end }}><span class="td-v">{{ if $kind }}<span class="pill pill-{{ $kind }}">{{ $c.Text }}</span>{{ else }}{{ $c.Text }}{{ end }}</span></td>
     {{- end }}</tr>
     {{- end }}
   </tbody>

@@ -1,6 +1,6 @@
 {{- $name := .Get "name" }}{{ $caption := .Get "caption" }}
 <figure class="diagram">
-  <div class="dg-pan" tabindex="0" role="region" aria-label="Diagram, scrolls sideways on small screens">{{ partial (printf "diagrams/%s.html" $name) . }}</div>
-  <p class="dg-hint" aria-hidden="true">Swipe sideways to see the whole diagram →</p>
+  <div class="dg-pan" tabindex="0" role="region" aria-label="Diagram">{{ partial (printf "diagrams/%s.html" $name) . }}</div>
+  <button type="button" class="dg-zoom" aria-pressed="false" hidden>Zoom in to read the labels</button>
   {{ with $caption }}<figcaption>{{ . | markdownify }}</figcaption>{{ end }}
 </figure>

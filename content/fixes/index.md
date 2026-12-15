@@ -161,7 +161,7 @@ check from audit01. The whole sequence took about an afternoon. The day itself i
 
 ## Changes made while applying
 
-The dry runs and the checks between steps found four problems in my scripts and instructions.
+The dry runs and the checks between steps found five problems in my scripts and instructions.
 Each was fixed in the source, so a rebuild gets it right:
 
 | Where | Problem | Change |

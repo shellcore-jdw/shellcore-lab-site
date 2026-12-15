@@ -90,23 +90,24 @@ Things worth noticing:
 
 ## A real report, unedited
 
-The report below is from the second full run on 14 December 2026, after the fixes. This is how it
-opens:
+The report below is from the last run on 14 December 2026, after the fixes. The drift file compares
+one night's evidence with the night before, and 14 December was the lab's first night of evidence, so
+the report says "first run" even though it ran twice that afternoon. This is how it opens:
 
-```markdown {title="audit01:/opt/audit/reports/2026-12-14/report.md (opening)"}
+{{< exhibit title="audit01:/opt/audit/reports/2026-12-14/report.md (opening)" >}}
 # AD lab audit: ad.shellcore.net, 2026-12-14
 
 Scope: all hosts, queried read-only as SHELLCORE\svc-audit from audit01. No changes were made to any host. There is no earlier run to compare against, and `/opt/audit/reports/2026-12-14/drift.diff` says "first run, nothing to compare".
 
 **Summary:** No critical issues found. Two high-severity tiering problems: the built-in domain Administrator account has been used from Tier-1 and Tier-2 machines, and the deny-logon GPOs don't cover it. After those come two medium Tier-0 and lnx01 issues, then low-severity hygiene. The PLANTED runbook items are listed separately.
-```
+{{< /exhibit >}}
 
 There's no drift section yet: this was the first day, so there was no earlier run to compare
 against. From the next nightly run, each report starts from the differences file.
 
 Here is one finding, exactly as the agent wrote it:
 
-```markdown {title="audit01:/opt/audit/reports/2026-12-14/report.md (finding 2)"}
+{{< exhibit title="audit01:/opt/audit/reports/2026-12-14/report.md (finding 2)" >}}
 ## 2. HIGH: Tier deny-logon GPOs omit Domain Admins, Enterprise Admins and Administrator
 
 **Impact:** The deny rules name only the GG-Tier*-Admins groups. Domain Admins, Enterprise Admins and the Administrator account can still sign in to workstations and member servers in every way: locally, over the network, over RDP, as a batch job and as a service. That gap is what let Finding 1 happen.
@@ -119,7 +120,7 @@ Here is one finding, exactly as the agent wrote it:
   - No host denies -512 (Domain Admins), -519 (Enterprise Admins) or -500 (Administrator).
 
 **Fix:** Add Domain Admins, Enterprise Admins, Schema Admins and Administrators to all five SeDeny* rights in both GPOs, as Microsoft's tiering guidance recommends. Leave a documented break-glass path, such as console access on the DCs only.
-```
+{{< /exhibit >}}
 
 ### My check of it
 

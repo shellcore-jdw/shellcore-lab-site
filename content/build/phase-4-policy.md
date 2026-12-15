@@ -277,10 +277,10 @@ Write-Host ""
 Write-Host "Done. Now finish the GUI-only settings in runbook Section 4.5."
 ```
 
-The downloaded file ends with a `<# ... #>` comment block that recaps every GUI-only setting the script
+The original script file ends with a `<# ... #>` comment block that recaps every GUI-only setting the script
 cannot write (the ones in the next section); it is not reprinted here to avoid duplicating that section.
-Run the script from an elevated PowerShell as `SHELLCORE\Administrator`. If you copied the file in from
-another machine, unblock it first:
+Run the script from an elevated PowerShell as `SHELLCORE\Administrator`. If you saved it from a browser or
+copied it in from another machine, unblock it first:
 
 ```powershell {title="dc01 (elevated)"}
 Unblock-File -Path C:\Lab\Build-GPOs.ps1

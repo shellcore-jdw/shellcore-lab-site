@@ -150,3 +150,7 @@
 :root[data-theme="light"] .chroma .go { color:#1f2328 }
 :root[data-theme="light"] .chroma .gl { text-decoration:underline }
 :root[data-theme="light"] .chroma .w { color:#fff }
+/* Light theme: tokens the github style leaves unset, which would keep the dark colour */
+:root[data-theme="light"] .chroma .py,
+:root[data-theme="light"] .chroma .gh,
+:root[data-theme="light"] .chroma .gu { color: #0550ae; }

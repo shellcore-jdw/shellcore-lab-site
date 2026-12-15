@@ -32,8 +32,11 @@ if (sidebar && navToggle) {
     document.body.classList.toggle('nav-open', open);
     navToggle.setAttribute('aria-expanded', String(open));
     if (scrim) scrim.hidden = !open;
-    if (open) { (sidebar.querySelector('[aria-current="page"]') || navClose || sidebar).focus(); }
-    else if (mq.matches) navToggle.focus();
+    if (open) {
+      // The drawer is still hidden in this frame; move focus once it is shown.
+      const target = sidebar.querySelector('[aria-current="page"]') || navClose || sidebar;
+      requestAnimationFrame(() => requestAnimationFrame(() => target.focus({ preventScroll: false })));
+    } else if (mq.matches) navToggle.focus();
   };
   const applyMq = () => {
     navToggle.hidden = !mq.matches;
@@ -44,7 +47,17 @@ if (sidebar && navToggle) {
   navClose && navClose.addEventListener('click', () => { openNav(false); sidebar.setAttribute('inert', ''); });
   scrim && scrim.addEventListener('click', () => { openNav(false); sidebar.setAttribute('inert', ''); });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && document.body.classList.contains('nav-open')) { openNav(false); sidebar.setAttribute('inert', ''); }
+    if (!document.body.classList.contains('nav-open')) return;
+    if (e.key === 'Escape') { openNav(false); sidebar.setAttribute('inert', ''); return; }
+    if (e.key === 'Tab') {
+      // keep focus inside the open drawer
+      const f = $$('a[href], button:not([disabled]), summary, [tabindex]:not([tabindex="-1"])', sidebar).filter(el => el.offsetParent !== null);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (!sidebar.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
   });
   mq.addEventListener('change', applyMq);
   applyMq();
@@ -159,7 +172,14 @@ if (dlg) {
     input.setAttribute('aria-activedescendant', items[sel].id);
   }
   let slashAt = 0;
-  const open = () => { if (!dlg.open) { dlg.showModal(); load().then(render); input.select(); } };
+  let opener = null;
+  const open = () => { if (!dlg.open) { opener = document.activeElement; dlg.showModal(); load().then(render); input.select(); } };
+  dlg.addEventListener('close', () => {
+    // give focus back to what opened search, or to a visible Search button
+    const back = (opener && opener !== document.body && opener.isConnected) ? opener
+      : $$('[data-search-open]').find(b => b.offsetParent !== null);
+    if (back) back.focus();
+  });
   // Some automation sends the '/' character separately after the key press; drop it if it lands right after opening.
   input.addEventListener('beforeinput', e => { if (e.data === '/' && Date.now() - slashAt < 250) e.preventDefault(); });
   const close = () => dlg.open && dlg.close();
@@ -181,6 +201,24 @@ if (dlg) {
     }
   });
 }
+
+/* ---------- diagrams on phones: fit first, zoom on request ---------- */
+$$('.dg-zoom').forEach(btn => {
+  const pan = btn.previousElementSibling;
+  if (!pan || !pan.classList.contains('dg-pan')) return;
+  btn.hidden = false;
+  btn.addEventListener('click', () => {
+    const on = pan.classList.toggle('zoomed');
+    btn.setAttribute('aria-pressed', String(on));
+    btn.textContent = on ? 'Fit to screen' : 'Zoom in to read the labels';
+    if (on) pan.scrollLeft = (pan.scrollWidth - pan.clientWidth) / 2;
+  });
+});
+
+/* ---------- runbook checkpoints: give each read-only checkbox its item's text as a name ---------- */
+$$('.prose li > input[type="checkbox"]').forEach(b => {
+  if (!b.hasAttribute('aria-label')) b.setAttribute('aria-label', (b.closest('li').textContent || '').trim().slice(0, 120));
+});
 
 /* ---------- progress tracker: tick boxes, remembered in this browser ---------- */
 const tracker = $('.prose[data-tracker]');
