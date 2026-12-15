@@ -4,7 +4,7 @@ import os, sys
 from html.parser import HTMLParser
 from urllib.parse import urlsplit, unquote
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public')
+ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public')
 
 class Page(HTMLParser):
     def __init__(self):
