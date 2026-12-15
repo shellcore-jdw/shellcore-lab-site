@@ -3,6 +3,7 @@
 {{- $html := .Inner | strings.TrimSpace | .Page.RenderString (dict "display" "block") }}
 {{- $html = replaceRE `<h([1-6])[^>]*>` `<p class="ex-h ex-h$1">` $html }}
 {{- $html = replaceRE `</h[1-6]>` `</p>` $html }}
+{{- $html = replaceRE `<a class="anchor"[^>]*>.*?</a>` "" $html }}
 <figure class="exhibit">
   <figcaption class="code-head"><span class="code-title">{{ partial "icon.html" "terminal" }}{{ .Get "title" }}</span><span class="code-lang">Rendered</span></figcaption>
   <div class="exhibit-body">{{ $html | safeHTML }}</div>
