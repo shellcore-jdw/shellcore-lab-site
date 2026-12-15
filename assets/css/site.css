@@ -27,7 +27,6 @@
   --sc-accent-wash: rgb(56 189 248 / 0.08);
   --sc-border: rgb(148 163 184 / 0.14);
   --sc-border-strong: rgb(148 163 184 / 0.28);
-  --sc-accent-line: rgb(56 189 248 / 0.45);
   --sc-line: #18212f;
   --sc-warn: #f5b942;
   --sc-ok: #34d399;
@@ -155,7 +154,7 @@ kbd { padding: 1px 5px; font: 600 10.5px var(--font-mono); letter-spacing: .04em
 .nav-group summary::after { content: "+"; margin-left: auto; font-size: 14px; color: var(--faint); }
 .nav-group[open] summary::after { content: "\2212"; }
 .nav-group summary:hover .nav-label, .nav-group summary:hover::after { color: var(--fg-strong); }
-.nav-group .count { font-size: 11px; color: var(--faint); opacity: .8; }
+.nav-group .count { font-size: 11px; color: var(--muted); }
 .nav-group ul { list-style: none; margin: 0; padding: 0; }
 .nav-group li a { display: block; padding: 6px 10px; border-radius: 4px; color: var(--fg-soft); text-decoration: none; font-size: 13.5px; font-weight: 500; line-height: 1.35; }
 .nav-group li a:hover { color: var(--fg-strong); background: var(--accent-bg); }
@@ -265,9 +264,9 @@ figure.code.overflows:not(.wrapped) pre { -webkit-mask-image: linear-gradient(to
 .table-wrap { margin: 8px 0 20px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--sc-surface-strong) transparent; }
 .table-wrap table { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.55; }
 .table-wrap th, .table-wrap td { padding: 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
-.table-wrap th { font: 600 11px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); white-space: nowrap; }
+.table-wrap th { font: 600 11px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
 .table-wrap tbody tr:hover td { background: var(--accent-bg); }
-.table-wrap td code { white-space: nowrap; }
+.table-wrap td code { white-space: normal; overflow-wrap: anywhere; }
 
 /* status pills in Severity and Status columns */
 .pill { --c: var(--muted); display: inline-flex; align-items: center; padding: 1px 8px; font: 600 12px/1.5 var(--font-mono); white-space: nowrap; color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); border-radius: 999px; }
@@ -354,7 +353,6 @@ figure.code.overflows:not(.wrapped) pre { -webkit-mask-image: linear-gradient(to
 .stat-note { margin-top: 6px; font-size: 14px; line-height: 1.45; color: var(--fg-soft); }
 .hero-map .dg { max-width: 920px; margin: 0 auto; }
 .hero-map .dg-pan { display: block; color: inherit; text-decoration: none; }
-.dg-hint { display: none; margin: 6px 0 0; font: 12px var(--font-mono); color: var(--faint); }
 figure.diagram figcaption { margin-top: 12px; font-size: 14.5px; color: var(--muted); }
 .route > p:not(.label) { font-size: 15px; line-height: 1.55; color: var(--fg-soft); }
 .route ol, .index { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--line); counter-reset: r; }
@@ -379,7 +377,7 @@ figure.diagram figcaption { margin-top: 12px; font-size: 14.5px; color: var(--mu
 .specs-grid > div:last-child { border-right: 0; }
 .specs-grid dt { font: 600 11px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
 .specs-grid dd { margin: 4px 0; font: 700 19px/1.25 var(--font-mono); color: var(--fg-strong); }
-.specs-grid span { display: block; font-size: 13.5px; line-height: 1.45; color: var(--fg-soft); }
+.specs-grid dd.specs-note { margin: 0; font: 400 13.5px/1.45 var(--font-sans); color: var(--fg-soft); }
 .specs-foot { margin: 0 !important; padding: 10px 16px; border-top: 1px solid var(--line); font-size: 14px; color: var(--fg-soft); }
 
 /* about: author card */
@@ -387,6 +385,7 @@ figure.diagram figcaption { margin-top: 12px; font-size: 14.5px; color: var(--mu
 .author-card img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid var(--line-strong); border-radius: var(--radius); }
 .author-card p { margin: 0 0 10px; }
 .author-name { font: 700 22px var(--font-mono); letter-spacing: -0.02em; color: var(--fg-strong); }
+.author-handle { font: 500 14px var(--font-mono); letter-spacing: 0; color: var(--muted); margin-left: 6px; }
 .author-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 4px 0 0 !important; font: 600 13.5px var(--font-mono); }
 .author-links a { text-decoration: none; }
 
@@ -502,6 +501,7 @@ figure.diagram { margin: 20px 0 26px; padding: 20px; border: 1px solid var(--lin
   html { scroll-padding-top: calc(var(--topbar-h) + 12px); }
   .rail { width: min(300px, 86vw); transform: translateX(-102%); visibility: hidden; transition: transform .2s ease, visibility .2s; box-shadow: var(--shadow-lg); }
   body.nav-open .rail { transform: none; visibility: visible; }
+  body.nav-open { overflow: hidden; }
   .rail > .mark, .rail > .search-btn { display: none; }
   .page { padding-left: 0; }
   .doc { padding: 24px 20px 56px; }
@@ -530,9 +530,9 @@ figure.diagram { margin: 20px 0 26px; padding: 20px; border: 1px solid var(--lin
   .author-card { grid-template-columns: 1fr; }
   .author-card img { width: 132px; }
   figure.diagram { padding: 10px; }
-  .dg-pan { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
-  .dg-pan > .dg { min-width: 640px; }
-  .dg-hint { display: block !important; }
+  /* Phones: the whole diagram fits first; "Zoom in" makes it full size and pannable. */
+  .dg-pan.zoomed { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+  .dg-pan.zoomed > .dg { min-width: 640px; }
   dialog.search { margin-top: 12px; max-height: calc(100vh - 24px); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
@@ -567,3 +567,29 @@ figure.diagram { margin: 20px 0 26px; padding: 20px; border: 1px solid var(--lin
   .byline-link { display: block; margin-top: 2px; }
 }
 :root[data-theme="light"] .dg .tag { fill: #fff; }
+
+/* Phones: tables with three or more columns become one card per row, each cell labelled
+   with its column heading, so no column hides behind a sideways scroll. */
+@media (max-width: 600px) {
+  .table-wrap.stack { overflow-x: visible; -webkit-mask-image: none; mask-image: none; }
+  .table-wrap.stack table, .table-wrap.stack tbody, .table-wrap.stack tr, .table-wrap.stack td { display: block; width: 100%; }
+  .table-wrap.stack thead { display: none; }
+  .table-wrap.stack .pill { white-space: normal; }
+  .table-wrap.stack tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .table-wrap.stack td { border: 0; padding: 3px 6px 3px 0; overflow-wrap: anywhere; }
+  .table-wrap.stack td[data-label] { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); column-gap: 12px; align-items: baseline; }
+  .table-wrap.stack td[data-label] > .td-v { grid-column: 2; min-width: 0; }
+  .table-wrap.stack td[data-label]::before { content: attr(data-label); grid-column: 1; font: 600 10.5px/1.4 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); overflow-wrap: anywhere; }
+  .table-wrap.stack tbody tr:hover td { background: none; }
+}
+
+.dg-zoom { display: none; margin: 8px auto 0; padding: 6px 12px; font: 600 12px var(--font-mono); color: var(--accent); background: transparent; border: 1px solid var(--line-strong, var(--line)); border-radius: 6px; cursor: pointer; }
+@media (max-width: 600px) { .dg-zoom:not([hidden]) { display: block; } }
+
+/* Quoted documents (the agent's report on /prompt/), shown formatted rather than as source */
+figure.exhibit { margin: 16px 0 24px; border: 1px solid var(--line); border-radius: 10px; background: var(--sc-surface); overflow: hidden; }
+figure.exhibit .exhibit-body { padding: 14px 18px 4px; font-size: 15px; line-height: 1.6; }
+figure.exhibit .exhibit-body > * { max-width: none; }
+figure.exhibit .ex-h { margin: 6px 0 10px; font-weight: 650; color: var(--fg-strong); }
+figure.exhibit .ex-h1 { font-size: 19px; } figure.exhibit .ex-h2 { font-size: 17px; }
+figure.exhibit code { overflow-wrap: anywhere; }

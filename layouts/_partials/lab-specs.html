@@ -3,10 +3,10 @@
 {{- range $l.vms }}{{ $cpu = add $cpu .vcpu }}{{ $ram = add $ram .ram }}{{ $disk = add $disk .disk }}{{ $os = $os | append .os }}{{ end }}
 <div class="specs">
   <dl class="specs-grid">
-    <div><dt>Host</dt><dd>{{ $l.host.name }}</dd><span>{{ $l.host.cpu }}, {{ $l.host.ram_gb }} GB RAM, {{ $l.host.os }}</span></div>
-    <div><dt>Virtual machines</dt><dd>{{ len $l.vms }}</dd><span>{{ delimit (uniq $os) ", " }}</span></div>
-    <div><dt>All running</dt><dd>{{ $ram }} GB · {{ $cpu }} vCPU</dd><span>of {{ $l.host.ram_gb }} GB; shut down what you aren't using</span></div>
-    <div><dt>Disk</dt><dd>{{ $disk }} GB</dd><span>virtual, thin-provisioned; clones start at a few GB</span></div>
+    <div><dt>Host</dt><dd>{{ $l.host.name }}</dd><dd class="specs-note">{{ $l.host.cpu }}, {{ $l.host.ram_gb }} GB RAM, {{ $l.host.os }}</dd></div>
+    <div><dt>Virtual machines</dt><dd>{{ len $l.vms }}</dd><dd class="specs-note">{{ delimit (uniq $os) ", " }}</dd></div>
+    <div><dt>All running</dt><dd>{{ $ram }} GB · {{ $cpu }} vCPU</dd><dd class="specs-note">of {{ $l.host.ram_gb }} GB; shut down what you aren't using</dd></div>
+    <div><dt>Disk</dt><dd>{{ $disk }} GB</dd><dd class="specs-note">virtual, thin-provisioned; clones start at a few GB</dd></div>
   </dl>
   <p class="specs-foot">{{ $l.build_time }} <a class="nowrap" href="{{ "/build/design/#resource-budget" | relURL }}">Per-VM budget {{ partial "icon.html" "arrow-right" }}</a></p>
 </div>

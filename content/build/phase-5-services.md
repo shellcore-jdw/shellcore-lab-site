@@ -671,7 +671,7 @@ cd C:\Lab\BadBlood
 ### Checkpoint 5
 
 - [ ] ca01 issues certificates; DCs answer LDAPS on 636; ws01 has an auto-enrolled cert
-- [ ] `\\ad.shellcore.net\Public\Finance` maps for Finance users and is hidden from others
+- [ ] `\\ad.shellcore.net\Public\Finance` maps for Finance users; other users can't open it, and they don't see it in the namespace listing either if you enabled access-based enumeration on the namespace (see the note in 5.2)
 - [ ] sql01 runs as svc-sql with SPNs registered
 - [ ] ca01 is in `OU=Servers,OU=Tier0,OU=Admin`; its local Administrators are only CA01\Administrator and Domain Admins
 - [ ] lnx01 resolves AD users, and only Tier 1 admins can log in and sudo

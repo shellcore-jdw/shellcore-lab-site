@@ -32,9 +32,9 @@ sources:
 **AD Lab Attack and Fix.pdf**). It is split out so this runbook stays a build, administration and
 recovery reference, while the offensive work has room of its own.
 
-Do it on a **snapshot branch**, after Phases 5 and 6. If you built Phase 9 first, branch off
-`clean-audited` (end of [Section 9.6](/build/phase-9-collection-and-agents/)), so audit01 and its
-access to every host come along. Otherwise branch off `clean-tiered`
+Do it on a **snapshot branch**, after Phases 5 and 6. Branch off **`pre-fix`** (see the update note
+below), or `clean-audited` (end of [Section 9.6](/build/phase-9-collection-and-agents/)) so audit01
+and its access to every host come along. If you never built Phase 9, branch off `clean-tiered`
 ([Section 5.6](/build/phase-5-services/)). The attack targets are planted during the build, so
 bulk-populating the domain ([Section 5.7](/build/phase-5-services/)) is optional. Every
 **Section 7.x** reference elsewhere in this runbook, and the validation step in

@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} · {{ site.Params.shortTitle }}{{ end }}</title>
 <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ site.Params.description }}{{ end }}">
 <meta property="og:title" content="{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }}{{ end }}">
@@ -12,7 +12,10 @@
 {{- end }}
 <meta property="og:site_name" content="{{ site.Params.shortTitle }}">
 <meta property="og:locale" content="en_GB">
-<meta name="author" content="{{ site.Params.author.handle }}">
+<meta name="author" content="{{ site.Params.author.name }}">
+{{- if or .IsHome (eq .RelPermalink "/about/") }}
+<script type="application/ld+json">{{ dict "@context" "https://schema.org" "@type" "Person" "name" site.Params.author.name "alternateName" site.Params.author.handle "url" site.Params.author.url "image" (site.Params.author.photo | absURL) "sameAs" (slice site.Params.author.linkedin "https://github.com/shellcore-jdw" site.Params.author.url) | jsonify | safeJS }}</script>
+{{- end }}
 <meta property="og:image" content="{{ "img/social-card.png" | absURL }}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -30,8 +33,6 @@
 {{- $ti := resources.Get "js/theme-init.js" | minify | resources.Fingerprint "sha256" }}
 <script src="{{ $ti.RelPermalink }}" integrity="{{ $ti.Data.Integrity }}"></script>
 <link rel="preload" as="font" type="font/woff2" href="{{ "fonts/inter-roman.woff2" | relURL }}" crossorigin>
-{{- $ti := resources.Get "js/theme-init.js" | minify | resources.Fingerprint "sha256" }}
-<script src="{{ $ti.RelPermalink }}" integrity="{{ $ti.Data.Integrity }}"></script>
 <link rel="preload" as="font" type="font/woff2" href="{{ "fonts/jetbrains-mono-roman.woff2" | relURL }}" crossorigin>
 {{- $css := slice (resources.Get "css/fonts.css") (resources.Get "css/site.css") (resources.Get "css/chroma.css") | resources.Concat "css/bundle.css" | resources.Minify | resources.Fingerprint "sha256" }}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">

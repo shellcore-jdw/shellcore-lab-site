@@ -223,14 +223,14 @@ Small things that saved time and are worth reusing:
 - **In sudoers, `command ""`** means "this command, no arguments". A bare path allows any arguments.
 - **Read a PDF with no tools installed:** walk the objects, ASCII85-decode, inflate, and pull out
   the text operators. Run Python isolated (`-I`), because the file is untrusted input. That's how
-  the agent read my 130-page runbook on a box with nothing installed.
+  the agent read my 129-page runbook on a box with nothing installed.
 
 ## What I'd tell myself before starting
 
 1. **Read the design document before the first finding.** Half the agent's early errors were
    "this looks wrong" about things the runbook did on purpose.
 2. **A least-privilege reader sees less than it thinks.** Make "couldn't see" a first-class answer.
-3. **Audit the auditor.** Its own access path was one of the four High findings, and it didn't report it.
+3. **Audit the auditor.** Its own access path was one of the three High findings (finding 4), and it didn't report it.
 4. **Dry runs show what a change does, not what it breaks.** Check the dependents, test on one host
    with a control, and re-audit after the change. The re-audit caught both regressions.
 5. **Keep a human in the loop on fixes.** The one dangerous suggestion of the day, denying

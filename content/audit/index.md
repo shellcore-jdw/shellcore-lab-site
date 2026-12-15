@@ -90,5 +90,6 @@ treated as suspicious.
 ## Where it still falls short
 
 audit01 can read everything, so it's a high-value machine. A later firewall review found that the
-other lab segments could reach its SSH port. The fix is in progress, and the firewall review page
-will cover it.
+other lab segments could reach its SSH port, because fw01 is missing the runbook's RFC1918 block
+rules and audit01's temporary NAT network card is still attached. Both are still open drift from
+the runbook: see the [firewall review](/firewall/) and [what's next](/next/).

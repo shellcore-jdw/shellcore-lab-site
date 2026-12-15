@@ -5,7 +5,7 @@
       <div class="footer-brand">
         <a class="mark" href="{{ site.Home.RelPermalink }}">{{ site.Params.shortTitle }}</a>
         <p>{{ site.Params.tagline }}.</p>
-        <p class="credit">By <a href="{{ "/about/" | relURL }}">{{ site.Params.author.handle }}</a>. The audit tooling, findings and fix scripts were written by an AI agent with read-only access; every change to the lab was reviewed and run by me.</p>
+        <p class="credit">By <a href="{{ "/about/" | relURL }}">{{ site.Params.author.name }}</a> ({{ site.Params.author.handle }}). The audit tooling, findings and fix scripts were written by an AI agent with read-only access; every change to the lab was reviewed and run by me.</p>
       </div>
       <nav class="footer-col" aria-labelledby="f-nav">
         <h2 class="label" id="f-nav">Navigate</h2>
@@ -37,7 +37,7 @@
       </nav>
     </div>
     <div class="footer-bar">
-      <p>© {{ now.Year }} {{ site.Params.author.handle }} · Text <a href="{{ site.Params.licenseURL }}" rel="license noopener">{{ site.Params.licenseName }}</a>, code MIT · No trackers, no cookies</p>
+      <p>© {{ now.Year }} {{ site.Params.author.name }} · Text <a href="{{ site.Params.licenseURL }}" rel="license noopener">{{ site.Params.licenseName }}</a>, code MIT · No trackers, no cookies</p>
       <a class="to-top" href="#main">Back to top ↑</a>
     </div>
   </div>

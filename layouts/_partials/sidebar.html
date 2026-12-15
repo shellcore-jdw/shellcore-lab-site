@@ -21,6 +21,6 @@
   {{- end }}
   </nav>
   <button class="theme-btn" type="button" data-theme-toggle aria-pressed="false">{{ replace (partial "icon.html" "moon") `class="icon"` `class="icon i-moon"` | safeHTML }}{{ replace (partial "icon.html" "sun") `class="icon"` `class="icon i-sun"` | safeHTML }}<span>Light mode</span></button>
-  <p class="note">By <a href="{{ site.Params.author.url }}" rel="noopener">{{ site.Params.author.handle }}</a>. Also: {{ range $i, $s := site.Params.family }}{{ if $i }}, {{ end }}<a href="{{ $s.url }}" rel="noopener">{{ $s.name }}</a>{{ end }}.</p>
+  <p class="note">By <a href="{{ site.Params.author.url }}" rel="noopener">{{ site.Params.author.name }}</a>. Also: {{ range $i, $s := site.Params.family }}{{ if $i }}, {{ end }}<a href="{{ $s.url }}" rel="noopener">{{ $s.name }}</a>{{ end }}.</p>
 </aside>
 <div class="scrim" data-nav-scrim hidden></div>

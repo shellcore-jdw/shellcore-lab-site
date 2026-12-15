@@ -5,13 +5,13 @@
   <text class="h" x="460" y="37" text-anchor="middle">Internet</text>
   <text class="s" x="460" y="58" text-anchor="middle">via the KVM host's NAT network</text>
   <path class="link" d="M460 72 V118"/>
-  <a class="dg-node" href="/firewall/" aria-label="fw01: the firewall review"><rect class="fw" x="360" y="118" width="200" height="72" rx="10"/>
+  <a class="dg-node" href="/firewall/" aria-label="fw01, OPNsense: the firewall review"><rect class="fw" x="360" y="118" width="200" height="72" rx="10"/>
   <text class="h accent" x="460" y="149" text-anchor="middle">fw01</text>
   <text class="s" x="460" y="171" text-anchor="middle">OPNsense, the only router</text></a>
   <path class="link" d="M360 154 H250 V226"/><path class="link" d="M560 154 H670 V226"/>
   <path class="link" d="M410 190 V402 H250 V420"/><path class="link" d="M510 190 V402 H670 V420"/>
 
-  <a class="dg-node" href="/build/phase-5-services/" aria-label="SERVERS segment: Phase 5, services"><rect class="box" x="20" y="226" width="440" height="168" rx="10"/>
+  <a class="dg-node" href="/build/phase-5-services/" aria-label="SERVERS: Phase 5, services"><rect class="box" x="20" y="226" width="440" height="168" rx="10"/>
   <text class="h" x="40" y="254">SERVERS</text><text class="s" x="134" y="254">10.10.10.0/24</text>
   <rect class="t0" x="40" y="270" width="30" height="20" rx="4"/><text class="tag" x="55" y="284.5" text-anchor="middle">T0</text>
   <text class="n" x="82" y="286">dc01 .10  dc02 .11  DCs, DNS, DHCP</text>
@@ -22,7 +22,7 @@
   <rect class="t1" x="40" y="360" width="30" height="20" rx="4"/><text class="tag" x="55" y="374.5" text-anchor="middle">T1</text>
   <text class="n" x="82" y="376">sql01 .40 SQL Server</text></a>
 
-  <a class="dg-node" href="/lab/#networks" aria-label="CLIENTS segment: the lab overview"><rect class="box" x="480" y="226" width="420" height="168" rx="10"/>
+  <a class="dg-node" href="/lab/#networks" aria-label="CLIENTS: the lab overview"><rect class="box" x="480" y="226" width="420" height="168" rx="10"/>
   <text class="h" x="500" y="254">CLIENTS</text><text class="s" x="590" y="254">10.10.20.0/24</text>
   <rect class="t2" x="500" y="270" width="30" height="20" rx="4"/><text class="tag" x="515" y="284.5" text-anchor="middle">T2</text>
   <text class="n" x="542" y="286">ws01 .101 Windows 11</text>
@@ -32,13 +32,13 @@
   <text class="n" x="542" y="346">lnx01 .50 Rocky Linux, SSSD</text>
   <text class="s" x="500" y="376">DHCP from the DCs via the fw01 relay</text></a>
 
-  <a class="dg-node" href="/audit/" aria-label="MGMT segment: how the audit works"><rect class="box" x="20" y="420" width="440" height="112" rx="10"/>
+  <a class="dg-node" href="/audit/" aria-label="MGMT: how the audit works"><rect class="box" x="20" y="420" width="440" height="112" rx="10"/>
   <text class="h" x="40" y="448">MGMT</text><text class="s" x="104" y="448">10.10.50.0/24</text>
   <text class="n" x="40" y="478">audit01 .60  read-only audit box</text>
   <text class="s" x="40" y="500">the nightly AI-assisted audit runs here;</text>
   <text class="s" x="40" y="519">alone on its segment, so its traffic crosses fw01</text></a>
 
-  <a class="dg-node" href="/build/phase-7-attack/" aria-label="ATTACK segment: Phase 7, attack and fix"><rect class="box" x="480" y="420" width="420" height="112" rx="10"/>
+  <a class="dg-node" href="/build/phase-7-attack/" aria-label="ATTACK: Phase 7, attack and fix"><rect class="box" x="480" y="420" width="420" height="112" rx="10"/>
   <text class="h" x="500" y="448">ATTACK</text><text class="s" x="580" y="448">10.10.99.0/24</text>
   <text class="n" x="500" y="478">attacker  Debian, Phase 7</text>
   <text class="s" x="500" y="500">reaches SERVERS and CLIENTS;</text>

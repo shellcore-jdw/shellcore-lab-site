@@ -34,6 +34,7 @@ enableGitInfo = true         # page 'Last updated' dates come from git history
   licenseURL = 'https://creativecommons.org/licenses/by/4.0/'
   kicker = 'AD lab reference'
   [params.author]
+    name = 'Justin Walters'
     handle = 'shellcore'
     url = 'https://shellcore.net/'
     photo = 'img/shellcore.jpg'

@@ -20,11 +20,12 @@ After cloning, run `git config core.hooksPath .githooks` once so the pre-push ho
 
 - `layouts/`: a small custom theme (Hugo's template system: `baseof.html`, `home.html`,
   `page.html`, `section.html`, `_partials/`). No external themes or modules.
-- `assets/css/site.css`: site styles, based on the shellcore.net / mikanko `--sc-*` tokens (dark
-  only, dot-grid background, Inter and JetBrains Mono), adjusted after the 2026-12-14 design
+- `assets/css/site.css`: site styles, based on the shellcore.net / mikanko `--sc-*` tokens (dark by
+  default with an optional light theme, dot-grid background, Inter and JetBrains Mono), adjusted after the 2026-12-14 design
   review: neutral slate hairlines, a softer accent (#38bdf8), Inter for h1/h2, mono for labels,
   navigation, numbers and code, and an off-white primary button.
-  `assets/css/chroma.css` is generated with `hugo gen chromastyles --style=github-dark`.
+  `assets/css/chroma.css` is generated with `hugo gen chromastyles --style=github-dark`, plus
+  light-theme rules from `--style=github` scoped to `:root[data-theme="light"]`.
 - `assets/css/fonts.css` and `static/fonts/`: the self-hosted fonts (SIL OFL 1.1, licences beside them).
 - `layouts/_partials/diagrams/`: hand-written inline SVG diagrams, coloured by site.css.
 - `static/img/`: the social card and the author photo (the photo is not CC BY; see LICENSE).
@@ -63,7 +64,7 @@ before a pull request is merged.
    - key fingerprints, hashes, revision IDs, LAPS timestamps
    - any password, including the runbook's placeholder ones
    - private keys or keytabs
-   - the owner's real name or email unless the owner adds them
+   - the owner's email (the owner's name, Justin Walters, is public by the owner's choice, 2026-12-15)
 4. **Fine to publish:** lab hostnames, `ad.shellcore.net`, the 10.10.x.0/24 lab addresses, and
    commands, trimmed to what matters.
 5. The lab journal stays the raw record. This site is the edited version.

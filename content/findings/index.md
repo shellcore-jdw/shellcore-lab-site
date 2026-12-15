@@ -217,7 +217,7 @@ it without being in the right group.
 
 **What was wrong.** A local account `labuser` was in ws02's Administrators group with "password not
 required" set. It isn't in the runbook, and I still don't know where it came from. The local-admin
-GPOs use *Add* mode, so they never remove stray members.
+GPOs use the Group Policy Preferences *Update* action, so they never remove stray members.
 
 **Why it matters.** A local admin on a workstation can harvest the credentials of everyone who
 signs in there.

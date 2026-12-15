@@ -14,13 +14,13 @@
     </div>
     <a class="byline" href="{{ "/about/" | relURL }}">
       <img class="avatar" src="{{ site.Params.author.photo | relURL }}" width="600" height="600" alt="">
-      <span>Built by <strong>{{ site.Params.author.handle }}</strong><span class="byline-sub">Systems and security engineer<span class="byline-sep"> · </span><span class="byline-link">About me →</span></span></span>
+      <span>Built by <strong>{{ site.Params.author.name }}</strong><span class="byline-sub">Systems and security engineer<span class="byline-sep"> · </span><span class="byline-link">About me →</span></span></span>
     </a>
   </div>
   <figure class="hero-map">
     <figcaption class="label">Fig. 1 · The lab at a glance</figcaption>
-    <div class="dg-pan" tabindex="0" role="region" aria-label="Network diagram, scrolls sideways on small screens">{{ partial "diagrams/network.html" . }}</div>
-    <p class="dg-hint" aria-hidden="true">Swipe sideways to see the whole diagram →</p>
+    <div class="dg-pan" tabindex="0" role="region" aria-label="Network diagram">{{ partial "diagrams/network.html" . }}</div>
+    <button type="button" class="dg-zoom" aria-pressed="false" hidden>Zoom in to read the labels</button>
     <p class="hero-map-note">Four isolated segments, one firewall, three admin tiers. <a class="nowrap" href="{{ "/lab/" | relURL }}">About the lab →</a></p>
   </figure>
 </section>
