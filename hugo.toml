@@ -1,5 +1,5 @@
 # Hugo config. Docs: https://gohugo.io/configuration/
-baseURL = 'https://shellcore-lab-site.pages.dev/'   # production URL: canonical links, sitemap, RSS. Change when a custom domain is added.
+baseURL = 'https://corsair.shellcore.net/'   # production URL: canonical links, sitemap, RSS, social card.
 locale = 'en'
 title = 'corsair: an AD lab, built, audited and fixed'
 

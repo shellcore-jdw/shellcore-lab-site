@@ -73,9 +73,11 @@ owner's name, go in the untracked `.publish-deny.local`, one regex per line.
 
 ## Production URL
 
-`baseURL` in `hugo.toml` is the production address (`https://shellcore-lab-site.pages.dev/`). It is
-used for canonical links, the sitemap, the log's RSS feed and the social card. Change that one line
-when a custom domain is added. Cloudflare already sends `X-Robots-Tag: noindex` on preview URLs.
+`baseURL` in `hugo.toml` is the production address, `https://corsair.shellcore.net/` (a custom
+domain on the Cloudflare Pages project since 2026-12-14). It is used for canonical links, the
+sitemap, the log's RSS feed and the social card. The project's `shellcore-lab-site.pages.dev`
+address still serves production; canonical links point search engines at the custom domain.
+Cloudflare sends `X-Robots-Tag: noindex` on preview URLs such as `draft.…pages.dev`.
 
 ## Browser tests
 
