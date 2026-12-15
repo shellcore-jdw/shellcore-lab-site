@@ -385,6 +385,7 @@ figure.diagram figcaption { margin-top: 12px; font-size: 14.5px; color: var(--mu
 .author-card img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid var(--line-strong); border-radius: var(--radius); }
 .author-card p { margin: 0 0 10px; }
 .author-name { font: 700 22px var(--font-mono); letter-spacing: -0.02em; color: var(--fg-strong); }
+.author-handle { font: 500 14px var(--font-mono); letter-spacing: 0; color: var(--muted); margin-left: 6px; }
 .author-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 4px 0 0 !important; font: 600 13.5px var(--font-mono); }
 .author-links a { text-decoration: none; }
 

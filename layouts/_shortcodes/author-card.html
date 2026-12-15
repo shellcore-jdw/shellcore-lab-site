@@ -1,7 +1,7 @@
 <div class="author-card">
-  <img src="{{ site.Params.author.photo | relURL }}" width="600" height="600" alt="{{ site.Params.author.handle }}">
+  <img src="{{ site.Params.author.photo | relURL }}" width="600" height="600" alt="{{ site.Params.author.name }}">
   <div>
-    <p class="author-name">{{ site.Params.author.handle }}</p>
+    <p class="author-name">{{ site.Params.author.name }} <span class="author-handle">{{ site.Params.author.handle }}</span></p>
     <p>{{ .Inner | markdownify }}</p>
     <p class="author-links">
       <a href="{{ site.Params.author.linkedin }}" rel="noopener me">LinkedIn →</a>

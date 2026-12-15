@@ -66,6 +66,24 @@ CA01   WOULD  remove SHELLCORE\GG-Tier1-Admins from local Administrators
 CA01   OK     sshd_config already hardened
 ```
 
+## The scripts themselves
+
+These are the exact files that were run on 14 December 2026, unedited. They contain no
+credentials: each one asks for its tier's password, or uses the Kerberos ticket of whoever runs it.
+They're written for this lab's names and addresses, so read them before using any of it elsewhere.
+
+| File | Runs on | As | Fixes |
+|---|---|---|---|
+| [tier0.ps1](/files/fixes/windows/tier0.ps1) | dc01 | adm-t0-sadmin | 1, 3, 5, 6, 9, 10, 12 |
+| [tier1.ps1](/files/fixes/windows/tier1.ps1) | dc01, asks for Tier 1 | adm-t1-sadmin | 3, 5, 6 on fs01 and sql01 |
+| [tier2.ps1](/files/fixes/windows/tier2.ps1) | dc01, asks for Tier 2 | adm-t2-sadmin | 3, 7 on ws01 and ws02 |
+| [Deploy-SSHD.ps1](/files/fixes/windows/Deploy-SSHD.ps1) | every Windows host | used by the three above, and by GPO C-OpenSSH-Server | 3 |
+| [lnx01.sh](/files/fixes/linux/lnx01.sh) | lnx01 | root, through adm-t1-sadmin's sudo | 2, 4, 8, 11 |
+| [audit01.sh](/files/fixes/linux/audit01.sh) | audit01 | root | 4, 13 |
+| [scan-linux.sh](/files/fixes/linux/scan-linux.sh), [collect-linux.sh](/files/fixes/linux/collect-linux.sh) | audit01 | installed by audit01.sh | 2, 4 |
+
+The nightly prompt that audit01.sh installs is printed in full on [The prompt](/prompt/).
+
 ## Script by script
 
 ### Deploy-SSHD.ps1: one SSH baseline for Windows

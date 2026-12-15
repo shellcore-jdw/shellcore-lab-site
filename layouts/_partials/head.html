@@ -12,7 +12,10 @@
 {{- end }}
 <meta property="og:site_name" content="{{ site.Params.shortTitle }}">
 <meta property="og:locale" content="en_GB">
-<meta name="author" content="{{ site.Params.author.handle }}">
+<meta name="author" content="{{ site.Params.author.name }}">
+{{- if or .IsHome (eq .RelPermalink "/about/") }}
+<script type="application/ld+json">{{ dict "@context" "https://schema.org" "@type" "Person" "name" site.Params.author.name "alternateName" site.Params.author.handle "url" site.Params.author.url "image" (site.Params.author.photo | absURL) "sameAs" (slice site.Params.author.linkedin "https://github.com/shellcore-jdw" site.Params.author.url) | jsonify | safeJS }}</script>
+{{- end }}
 <meta property="og:image" content="{{ "img/social-card.png" | absURL }}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">

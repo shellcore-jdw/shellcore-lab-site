@@ -64,7 +64,7 @@ before a pull request is merged.
    - key fingerprints, hashes, revision IDs, LAPS timestamps
    - any password, including the runbook's placeholder ones
    - private keys or keytabs
-   - the owner's real name or email unless the owner adds them
+   - the owner's email (the owner's name, Justin Walters, is public by the owner's choice, 2026-12-15)
 4. **Fine to publish:** lab hostnames, `ad.shellcore.net`, the 10.10.x.0/24 lab addresses, and
    commands, trimmed to what matters.
 5. The lab journal stays the raw record. This site is the edited version.
