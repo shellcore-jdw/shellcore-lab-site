@@ -26,6 +26,7 @@
 {{- end }}{{ end }}
 <meta name="theme-color" content="#0a0e14">
 <link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{ "apple-touch-icon.png" | relURL }}">
 {{- $ti := resources.Get "js/theme-init.js" | minify | resources.Fingerprint "sha256" }}
 <script src="{{ $ti.RelPermalink }}" integrity="{{ $ti.Data.Integrity }}"></script>
 <link rel="preload" as="font" type="font/woff2" href="{{ "fonts/inter-roman.woff2" | relURL }}" crossorigin>
