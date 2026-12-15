@@ -9,5 +9,5 @@ done
 cd "$(git rev-parse --show-toplevel)"
 scripts/check-publish.sh || exit 1
 HUGO=$(command -v hugo || echo "$HOME/.local/bin/hugo")
-"$HUGO" --minify --quiet --panicOnWarning || { echo "pre-push: hugo build failed"; exit 1; }
+"$HUGO" --minify --quiet --panicOnWarning --cleanDestinationDir || { echo "pre-push: hugo build failed"; exit 1; }
 python3 -I scripts/linkcheck.py || exit 1

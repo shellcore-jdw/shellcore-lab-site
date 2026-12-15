@@ -1,7 +1,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} · {{ site.Title }}{{ end }}</title>
+<meta name="color-scheme" content="dark">
+<title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} · {{ site.Params.shortTitle }}{{ end }}</title>
 <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ site.Params.description }}{{ end }}">
-{{- $css := slice (resources.Get "css/site.css") (resources.Get "css/chroma.css") | resources.Concat "css/bundle.css" | resources.Minify | resources.Fingerprint "sha256" }}
-<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}" crossorigin="anonymous">
+<meta property="og:title" content="{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }}{{ end }}">
+<meta property="og:description" content="{{ with .Description }}{{ . }}{{ else }}{{ site.Params.description }}{{ end }}">
+<meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}">
+{{- if ne .Kind "404" }}
+<link rel="canonical" href="{{ .Permalink }}">
+<meta property="og:url" content="{{ .Permalink }}">
+{{- end }}
+<meta property="og:site_name" content="{{ site.Params.shortTitle }}">
+<meta property="og:locale" content="en_GB">
+<meta name="author" content="{{ site.Params.author.handle }}">
+<meta property="og:image" content="{{ "img/social-card.png" | absURL }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ site.Params.shortTitle }}: {{ site.Params.tagline }}">
+<meta name="twitter:card" content="summary_large_image">
+{{- if and .IsPage (eq .Section "log") }}
+<meta property="article:published_time" content="{{ .Date.Format "2006-01-02" }}">
+{{- end }}
+{{- with site.GetPage "/log" }}{{ with .OutputFormats.Get "rss" }}
+<link rel="alternate" type="application/rss+xml" href="{{ .Permalink }}" title="{{ site.Params.shortTitle }} log">
+{{- end }}{{ end }}
+<meta name="theme-color" content="#0a0e14">
+<link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
+{{- $ti := resources.Get "js/theme-init.js" | minify | resources.Fingerprint "sha256" }}
+<script src="{{ $ti.RelPermalink }}" integrity="{{ $ti.Data.Integrity }}"></script>
+<link rel="preload" as="font" type="font/woff2" href="{{ "fonts/inter-roman.woff2" | relURL }}" crossorigin>
+{{- $ti := resources.Get "js/theme-init.js" | minify | resources.Fingerprint "sha256" }}
+<script src="{{ $ti.RelPermalink }}" integrity="{{ $ti.Data.Integrity }}"></script>
+<link rel="preload" as="font" type="font/woff2" href="{{ "fonts/jetbrains-mono-roman.woff2" | relURL }}" crossorigin>
+{{- $css := slice (resources.Get "css/fonts.css") (resources.Get "css/site.css") (resources.Get "css/chroma.css") | resources.Concat "css/bundle.css" | resources.Minify | resources.Fingerprint "sha256" }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">

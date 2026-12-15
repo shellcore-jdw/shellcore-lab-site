@@ -1,0 +1,34 @@
+{{- $toc := and (ne .Params.toc false) (gt (len .Fragments.HeadingsMap) 2) }}
+{{- $nsec := 0 }}{{ range .Fragments.HeadingsMap }}{{ if eq .Level 2 }}{{ $nsec = add $nsec 1 }}{{ end }}{{ end }}
+<div class="doc{{ if $toc }} has-toc{{ end }}">
+  <article class="doc-body">
+    {{ partial "breadcrumbs.html" . }}
+    <header class="page-head">
+      <h1>{{ .Title }}</h1>
+      {{ with .Description }}<p class="lede">{{ . }}</p>{{ end }}
+      {{ partial "page-meta.html" . }}
+    </header>
+    {{ if $toc }}
+    <details class="toc-inline" data-toc-inline>
+      <summary>On this page <span class="toc-count">{{ $nsec }} sections</span></summary>
+      {{ replace .TableOfContents `id="TableOfContents"` `aria-label="On this page"` | safeHTML }}
+    </details>
+    {{ end }}
+    <div class="prose"{{ if .Params.tracker }} data-tracker="{{ .RelPermalink }}"{{ end }}>
+      {{ .Content }}
+    </div>
+    {{ if and .IsSection (ne .Params.listPages false) }}{{ partial "section-list.html" . }}{{ end }}
+    {{ partial "sources.html" . }}
+    {{ partial "page-actions.html" . }}
+    {{ partial "pager.html" . }}
+  </article>
+  {{ if $toc }}
+  <aside class="toc-rail" aria-labelledby="toc-h">
+    <div class="toc-sticky">
+      <p class="toc-title" id="toc-h">On this page <span class="toc-count">{{ $nsec }} sections</span></p>
+      <div data-toc>{{ .TableOfContents }}</div>
+      <a class="to-top" href="#main">{{ partial "icon.html" "arrow-up" }} Back to top</a>
+    </div>
+  </aside>
+  {{ end }}
+</div>

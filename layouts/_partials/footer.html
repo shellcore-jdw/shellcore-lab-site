@@ -1,6 +1,44 @@
-<div class="wrap">
-  <p>A homelab write-up. The audit tooling and fix scripts were written by an AI coding agent
-  (Claude Code) running read-only on the audit host; every change to the lab was reviewed and
-  applied by me with the right tier's admin account.</p>
-  <p>Built with <a href="https://gohugo.io/">Hugo</a>. No trackers, no cookies, no external fonts.</p>
-</div>
+{{- $groups := partialCached "nav-groups.html" "groups" }}
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-main">
+      <div class="footer-brand">
+        <a class="mark" href="{{ site.Home.RelPermalink }}">{{ site.Params.shortTitle }}</a>
+        <p>{{ site.Params.tagline }}.</p>
+        <p class="credit">By <a href="{{ "/about/" | relURL }}">{{ site.Params.author.handle }}</a>. The audit tooling, findings and fix scripts were written by an AI agent with read-only access; every change to the lab was reviewed and run by me.</p>
+      </div>
+      <nav class="footer-col" aria-labelledby="f-nav">
+        <h2 class="label" id="f-nav">Navigate</h2>
+        <ul>
+          <li><a href="{{ site.Home.RelPermalink }}">Home</a></li>
+          <li><a href="{{ "/lab/" | relURL }}">The lab</a></li>
+          <li><a href="{{ "/build/" | relURL }}">Runbook</a></li>
+          <li><a href="{{ "/audit/" | relURL }}">The audit</a></li>
+          <li><a href="{{ "/findings/" | relURL }}">Findings</a></li>
+          <li><a href="{{ "/log/" | relURL }}">Log</a></li>
+          <li><a href="{{ "/about/" | relURL }}">About</a></li>
+          <li><button type="button" class="linklike" data-search-open>Search</button></li>
+        </ul>
+      </nav>
+      <nav class="footer-col" aria-labelledby="f-follow">
+        <h2 class="label" id="f-follow">Follow</h2>
+        <ul>
+          {{- with site.GetPage "/log" }}{{ with .OutputFormats.Get "rss" }}<li><a href="{{ .RelPermalink }}">RSS feed</a></li>{{ end }}{{ end }}
+          <li><a href="{{ site.Params.author.linkedin }}" rel="noopener me">LinkedIn</a></li>
+          <li><a href="{{ site.Params.repo }}" rel="noopener">GitHub</a></li>
+        </ul>
+      </nav>
+      <nav class="footer-col" aria-labelledby="f-family">
+        <h2 class="label" id="f-family">Shellcore sites</h2>
+        <ul>
+          {{- range site.Params.family }}<li><a href="{{ .url }}" rel="noopener">{{ .name }}</a></li>{{ end }}
+          <li><a href="{{ site.Home.RelPermalink }}" aria-current="true">{{ site.Params.shortTitle }}</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="footer-bar">
+      <p>© {{ now.Year }} {{ site.Params.author.handle }} · Text <a href="{{ site.Params.licenseURL }}" rel="license noopener">{{ site.Params.licenseName }}</a>, code MIT · No trackers, no cookies</p>
+      <a class="to-top" href="#main">Back to top ↑</a>
+    </div>
+  </div>
+</footer>

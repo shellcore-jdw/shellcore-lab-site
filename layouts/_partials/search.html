@@ -1,0 +1,11 @@
+{{- with site.Home.OutputFormats.Get "json" }}
+<dialog class="search" aria-labelledby="search-label" data-index="{{ .RelPermalink }}">
+  <form class="search-form" method="dialog" role="search">
+    <label id="search-label" for="search-input">{{ partial "icon.html" "search" }}<span class="visually-hidden">Search the site</span></label>
+    <input id="search-input" type="search" placeholder="Search the runbook, findings, lessons…" autocomplete="off" spellcheck="false" aria-controls="search-results" aria-describedby="search-help">
+    <button class="icon-btn" type="button" data-search-close aria-label="Close search">{{ partial "icon.html" "close" }}</button>
+  </form>
+  <div id="search-results" class="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-help" id="search-help"><kbd>↑</kbd><kbd>↓</kbd> to move, <kbd>Enter</kbd> to open, <kbd>Esc</kbd> to close. Searches titles, headings and full text, all in your browser.</p>
+</dialog>
+{{- end }}

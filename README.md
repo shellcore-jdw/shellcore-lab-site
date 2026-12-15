@@ -1,4 +1,4 @@
-# ad.shellcore.net lab site
+# corsair: lab site
 
 A portfolio write-up of an Active Directory homelab: the design, the build, a read-only AI-assisted
 audit, and the fixes. Built with [Hugo](https://gohugo.io/) and hosted on Cloudflare Pages.
@@ -20,11 +20,28 @@ After cloning, run `git config core.hooksPath .githooks` once so the pre-push ho
 
 - `layouts/`: a small custom theme (Hugo's template system: `baseof.html`, `home.html`,
   `page.html`, `section.html`, `_partials/`). No external themes or modules.
-- `assets/css/site.css`: site styles. `assets/css/chroma.css` is generated with
-  `hugo gen chromastyles` (github / github-dark).
-- `static/img/`: hand-written SVG diagrams.
+- `assets/css/site.css`: site styles, based on the shellcore.net / mikanko `--sc-*` tokens (dark
+  only, dot-grid background, Inter and JetBrains Mono), adjusted after the 2026-12-14 design
+  review: neutral slate hairlines, a softer accent (#38bdf8), Inter for h1/h2, mono for labels,
+  navigation, numbers and code, and an off-white primary button.
+  `assets/css/chroma.css` is generated with `hugo gen chromastyles --style=github-dark`.
+- `assets/css/fonts.css` and `static/fonts/`: the self-hosted fonts (SIL OFL 1.1, licences beside them).
+- `layouts/_partials/diagrams/`: hand-written inline SVG diagrams, coloured by site.css.
+- `static/img/`: the social card and the author photo (the photo is not CC BY; see LICENSE).
 - `content/`: the pages. Front matter `sources:` (a list of `title`, `url`, `note`) renders a
   "Sources" section.
+
+## Local preview (the normal way to review)
+
+Claude runs `hugo server --bind 127.0.0.1 --port 1313` on audit01, with live reload. To view it from
+corsair, open a tunnel and browse to http://localhost:1313:
+
+```sh
+ssh -N -L 1313:127.0.0.1:1313 shellcore@<audit01 address>
+```
+
+Edits show up in the browser within a second. Cloudflare previews are only for the final check
+before a pull request is merged.
 
 ## Branches and publishing
 
@@ -53,3 +70,14 @@ After cloning, run `git config core.hooksPath .githooks` once so the pre-push ho
 
 `scripts/check-publish.sh` enforces rule 3 mechanically. Extra local-only patterns, such as the
 owner's name, go in the untracked `.publish-deny.local`, one regex per line.
+
+## Production URL
+
+`baseURL` in `hugo.toml` is the production address (`https://shellcore-lab-site.pages.dev/`). It is
+used for canonical links, the sitemap, the log's RSS feed and the social card. Change that one line
+when a custom domain is added. Cloudflare already sends `X-Robots-Tag: noindex` on preview URLs.
+
+## Browser tests
+
+`scripts/ui/uitest.py` drives headless Chromium (`chromium-headless` from EPEL) against the local
+preview server only. See the docstring at the top for how to run it.

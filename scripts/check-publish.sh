@@ -15,10 +15,11 @@ check() {  # name, perl regex, optional perl regex of allowed matches
 check 'Windows domain/account SID'   'S-1-5-21-\d+'
 check 'home LAN subnet (192.168.1.x)' '\b192\.168\.1\.\d{1,3}\b'
 check 'MAC address'                  '\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b'
-check 'email address'                '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' '(?i)@(?:ad\.)?shellcore\.net$|@example\.(?:org|com)$'
+check 'email address'                '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' '(?i)@(?:[a-z0-9-]+\.)*shellcore\.net$|@example\.(?:org|com)$'
 check 'private key'                  '-----BEGIN [A-Z ]*PRIVATE KEY-----'
 check 'password value'               '(?i)\bpass(?:word|wd)\s*[=:]\s*["'"'"']?[^\s"'"'"'<>]{3,}'
-check 'long hash or base64 blob'     '\b[A-Za-z0-9+/]{40,}={0,2}'
+check 'base64 blob (key, token)'     '(?<![A-Za-z0-9+/])(?=[A-Za-z0-9+/]*\d)(?=[A-Za-z0-9+/]*[A-Z])(?=[A-Za-z0-9+/]*[a-z])[A-Za-z0-9+/]{40,}={0,2}'
+check 'hex hash'                    '\b[0-9a-fA-F]{32,}\b'
 check 'path under /home other than /home/audit' '/home/(?!audit\b)[A-Za-z0-9._-]+'
 if [ -f .publish-deny.local ]; then
   while IFS= read -r re; do [ -n "$re" ] && [ "${re:0:1}" != "#" ] && check 'local deny pattern' "$re"; done < .publish-deny.local

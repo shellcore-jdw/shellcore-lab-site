@@ -1,0 +1,15 @@
+{{- $items := slice }}
+{{- range partialCached "nav-order.html" "order" }}
+  {{- $g := partial "current-group.html" . }}
+  {{- $heads := slice }}
+  {{- range $id, $h := .Fragments.HeadingsMap }}{{ if $h.Title }}{{ $heads = $heads | append (dict "id" $id "t" ($h.Title | plainify | htmlUnescape)) }}{{ end }}{{ end }}
+  {{- $items = $items | append (dict
+      "t" (cond .IsHome "Home" .Title)
+      "u" .RelPermalink
+      "g" $g
+      "d" (.Description | default "" | htmlUnescape)
+      "h" $heads
+      "c" (.Plain | htmlUnescape | replaceRE `\s+` " ")
+  ) }}
+{{- end }}
+{{- $items | jsonify }}

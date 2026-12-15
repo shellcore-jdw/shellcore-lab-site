@@ -1,0 +1,26 @@
+{{- $cur := . }}
+{{- $group := partial "current-group.html" . }}
+<aside class="rail sidebar" id="sidebar" aria-label="Site navigation">
+  <div class="rail-head">
+    <p class="kicker">{{ site.Params.kicker }}</p>
+    <button class="icon-btn nav-close" type="button" aria-label="Close navigation" hidden>{{ partial "icon.html" "close" }}</button>
+  </div>
+  <a class="mark" href="{{ site.Home.RelPermalink }}">{{ site.Params.shortTitle }}</a>
+  <button class="search-btn" type="button" data-search-open aria-haspopup="dialog">Search <kbd>Ctrl K</kbd></button>
+  <nav class="site" aria-label="All pages">
+  {{- range partialCached "nav-groups.html" "groups" }}
+    <details class="nav-group" {{ if or (eq .id $group) (eq $group "") (eq .id "start") }}open{{ end }}>
+      <summary><span class="nav-label">{{ .title }}</span><span class="count">{{ len .pages }}</span></summary>
+      <ul>
+      {{- range .pages }}
+        {{- $label := .LinkTitle }}{{ if .IsHome }}{{ $label = "Home" }}{{ end }}
+        <li><a href="{{ .RelPermalink }}"{{ if eq . $cur }} aria-current="page"{{ end }}>{{ $label }}</a></li>
+      {{- end }}
+      </ul>
+    </details>
+  {{- end }}
+  </nav>
+  <button class="theme-btn" type="button" data-theme-toggle aria-pressed="false">{{ replace (partial "icon.html" "moon") `class="icon"` `class="icon i-moon"` | safeHTML }}{{ replace (partial "icon.html" "sun") `class="icon"` `class="icon i-sun"` | safeHTML }}<span>Light mode</span></button>
+  <p class="note">By <a href="{{ site.Params.author.url }}" rel="noopener">{{ site.Params.author.handle }}</a>. Also: {{ range $i, $s := site.Params.family }}{{ if $i }}, {{ end }}<a href="{{ $s.url }}" rel="noopener">{{ $s.name }}</a>{{ end }}.</p>
+</aside>
+<div class="scrim" data-nav-scrim hidden></div>

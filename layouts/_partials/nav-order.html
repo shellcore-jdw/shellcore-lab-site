@@ -1,0 +1,4 @@
+{{- /* Every page in sidebar reading order (flattened). */ -}}
+{{- $all := slice }}
+{{- range partialCached "nav-groups.html" "groups" }}{{ range .pages }}{{ $all = $all | append . }}{{ end }}{{ end }}
+{{- return $all }}

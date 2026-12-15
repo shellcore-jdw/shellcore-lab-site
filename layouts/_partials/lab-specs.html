@@ -1,0 +1,12 @@
+{{- $l := hugo.Data.lab }}
+{{- $cpu := 0 }}{{ $ram := 0 }}{{ $disk := 0 }}{{ $os := slice }}
+{{- range $l.vms }}{{ $cpu = add $cpu .vcpu }}{{ $ram = add $ram .ram }}{{ $disk = add $disk .disk }}{{ $os = $os | append .os }}{{ end }}
+<div class="specs">
+  <dl class="specs-grid">
+    <div><dt>Host</dt><dd>{{ $l.host.name }}</dd><span>{{ $l.host.cpu }}, {{ $l.host.ram_gb }} GB RAM, {{ $l.host.os }}</span></div>
+    <div><dt>Virtual machines</dt><dd>{{ len $l.vms }}</dd><span>{{ delimit (uniq $os) ", " }}</span></div>
+    <div><dt>All running</dt><dd>{{ $ram }} GB · {{ $cpu }} vCPU</dd><span>of {{ $l.host.ram_gb }} GB; shut down what you aren't using</span></div>
+    <div><dt>Disk</dt><dd>{{ $disk }} GB</dd><span>virtual, thin-provisioned; clones start at a few GB</span></div>
+  </dl>
+  <p class="specs-foot">{{ $l.build_time }} <a class="nowrap" href="{{ "/build/design/#resource-budget" | relURL }}">Per-VM budget {{ partial "icon.html" "arrow-right" }}</a></p>
+</div>

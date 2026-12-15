@@ -1,0 +1,6 @@
+{{- with .File }}{{ with site.Params.repo }}
+<p class="page-actions">
+  <a href="{{ . }}/edit/{{ site.Params.repoBranch }}/content/{{ $.File.Path }}" rel="noopener">{{ partial "icon.html" "edit" }}Edit this page on GitHub</a>
+  <a href="{{ . }}/commits/{{ site.Params.repoBranch }}/content/{{ $.File.Path }}" rel="noopener">{{ partial "icon.html" "clock" }}Page history</a>
+</p>
+{{- end }}{{ end }}

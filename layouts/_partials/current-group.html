@@ -1,0 +1,4 @@
+{{- /* id of the sidebar group the page belongs to ("" if none) */ -}}
+{{- $id := "" }}{{ $p := . }}
+{{- range partialCached "nav-groups.html" "groups" }}{{ $g := . }}{{ range .pages }}{{ if eq . $p }}{{ $id = $g.id }}{{ end }}{{ end }}{{ end }}
+{{- return $id }}

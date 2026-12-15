@@ -1,0 +1,17 @@
+{{ define "main" }}
+<div class="doc">
+  <article class="doc-body notfound">
+    <p class="eyebrow">404</p>
+    <h1>That page isn't here</h1>
+    <p class="lede">The address may be mistyped, or the page may have moved when the runbook was reorganised.</p>
+    <p><button type="button" class="btn btn-primary" data-search-open>{{ partial "icon.html" "search" }} Search the site</button>
+       <a class="btn" href="{{ site.Home.RelPermalink }}">Go to the home page</a></p>
+    <h2>Popular pages</h2>
+    <ul class="link-list">
+      {{- range slice "/build" "/build/design" "/findings" "/lessons" "/audit" "/log" }}{{ with site.GetPage . }}
+      <li><a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ with .Description }}<span>{{ . }}</span>{{ end }}</li>
+      {{- end }}{{ end }}
+    </ul>
+  </article>
+</div>
+{{ end }}

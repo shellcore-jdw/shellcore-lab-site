@@ -1,0 +1,15 @@
+{{- $lang := .Type | default "text" }}
+{{- $names := dict "powershell" "PowerShell" "ps1" "PowerShell" "bash" "Bash" "sh" "Shell" "bat" "Batch" "cmd" "Command Prompt" "ini" "INI" "xml" "XML" "json" "JSON" "yaml" "YAML" "toml" "TOML" "text" "" "csv" "CSV" "sql" "SQL" "python" "Python" "go-html-template" "Hugo template" "markdown" "Markdown" "md" "Markdown" "diff" "Diff" "systemd" "systemd" }}
+{{- $langName := index $names $lang | default ($lang | upper) }}
+{{- $title := .Attributes.title }}
+{{- $res := transform.HighlightCodeBlock . }}
+<figure class="code{{ if $title }} has-title{{ end }}">
+  <figcaption class="code-head">
+    {{ with $title }}<span class="code-title">{{ partial "icon.html" "terminal" }}{{ . }}</span>{{ end }}
+    {{ with $langName }}<span class="code-lang">{{ . }}</span>{{ end }}
+    <button class="wrap-toggle" type="button" hidden aria-pressed="false" title="Wrap long lines">{{ partial "icon.html" "wrap" }}<span>Wrap</span></button>
+    <button class="copy" type="button" hidden aria-label="Copy code{{ with $title }} for {{ . }}{{ end }}"><span class="i-copy">{{ partial "icon.html" "copy" }}</span><span class="i-check">{{ partial "icon.html" "check" }}</span><span class="copy-label">Copy</span></button>
+  </figcaption>
+  {{ $res.Wrapped }}
+</figure>
+{{- /**/ -}}

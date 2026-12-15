@@ -1,16 +1,51 @@
 # Hugo config. Docs: https://gohugo.io/configuration/
-baseURL = '/'
+baseURL = 'https://shellcore-lab-site.pages.dev/'   # production URL: canonical links, sitemap, RSS. Change when a custom domain is added.
 locale = 'en'
-title = 'ad.shellcore.net: an AD lab, built, audited and fixed'
+title = 'corsair: an AD lab, built, audited and fixed'
 
-# No taxonomies, RSS or sitemap yet. RSS and the sitemap need the final absolute
-# baseURL; enable them when the custom domain is set (see README).
-disableKinds = ['taxonomy', 'term', 'rss', 'sitemap']
+# No taxonomies. RSS is produced for the log only (content/log/_index.md sets its outputs).
+disableKinds = ['taxonomy', 'term']
 
 enableRobotsTXT = true
+enableGitInfo = true         # page 'Last updated' dates come from git history
+
+[frontmatter]
+  lastmod = [':git', 'lastmod', ':default']
+
+# home also renders a JSON search index (layouts/home.json)
+[outputs]
+  home = ['html', 'json']
+  section = ['html']
+  page = ['html']
+
+[services.rss]
+  limit = 50
+
+[module.hugoVersion]
+  min = '0.171.2'   # also enforced with a clear error in layouts/baseof.html
 
 [params]
+  shortTitle = 'corsair'
+  tagline = 'An Active Directory lab: built, audited, fixed'
   description = 'A homelab Active Directory build with tiered admin, an AI-assisted read-only audit, and the fixes that followed.'
+  repo = 'https://github.com/shellcore-jdw/shellcore-lab-site'
+  repoBranch = 'main'
+  licenseName = 'CC BY 4.0'
+  licenseURL = 'https://creativecommons.org/licenses/by/4.0/'
+  kicker = 'AD lab reference'
+  [params.author]
+    handle = 'shellcore'
+    url = 'https://shellcore.net/'
+    photo = 'img/shellcore.jpg'
+    linkedin = 'https://www.linkedin.com/in/justin-walters-36a579256'
+  [[params.family]]
+    name = 'shellcore.net'
+    url = 'https://shellcore.net/'
+    about = 'Software beneath the surface: reverse engineering, assembly, executable formats.'
+  [[params.family]]
+    name = 'mikanko'
+    url = 'https://mikanko.shellcore.net/'
+    about = 'A RHEL 8, 9 and 10 lab: controlled patching, central identity, read-only audits.'
 
 [markup.goldmark.renderer]
   unsafe = false            # no raw HTML in Markdown (https://gohugo.io/configuration/markup/)
@@ -24,7 +59,49 @@ enableRobotsTXT = true
   endLevel = 3
   ordered = false
 
+[markup.goldmark.parser.attribute]
+  block = true              # lets tables and paragraphs take {.class} attributes
+
+# Header navigation: four destinations. Each also names the sidebar group it lights up.
 [[menus.main]]
-  name = 'Home'
-  pageRef = '/'
+  name = 'The lab'
+  pageRef = '/lab'
   weight = 10
+  [menus.main.params]
+    group = 'start'
+[[menus.main]]
+  name = 'Runbook'
+  pageRef = '/build'
+  weight = 20
+  [menus.main.params]
+    group = 'runbook'
+[[menus.main]]
+  name = 'Audit'
+  pageRef = '/audit'
+  weight = 30
+  [menus.main.params]
+    group = 'audit'
+[[menus.main]]
+  name = 'Log'
+  pageRef = '/log'
+  weight = 40
+  [menus.main.params]
+    group = 'log'
+
+# Sidebar: the whole site in reading order. Groups list pages, or take a whole section.
+[[params.sidebar]]
+  id = 'start'
+  title = 'Start here'
+  pages = ['/', '/lab', '/about']
+[[params.sidebar]]
+  id = 'runbook'
+  title = 'Runbook'
+  section = '/build'
+[[params.sidebar]]
+  id = 'audit'
+  title = 'The audit'
+  pages = ['/audit', '/prompt', '/findings', '/fixes', '/lessons', '/firewall', '/next']
+[[params.sidebar]]
+  id = 'log'
+  title = 'Log'
+  section = '/log'
